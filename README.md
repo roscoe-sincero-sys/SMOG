@@ -6,6 +6,7 @@
 ![.NET](https://img.shields.io/badge/.NET-9-512BD4)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031)
+![License](https://img.shields.io/badge/license-Apache%202.0-green)
 
 SMOG tracks mining licenses and permits from application to expiry: the bonds that secure them, the fees paid,
 annual reports, blast records, and notices of violation. It is built for a state regulator's staff, with
@@ -128,3 +129,10 @@ See [tutorial/README.md](tutorial/README.md) for chapters.
 
 SMOG uses [Semantic Versioning](https://semver.org/). The version is set in `src/Smog.Web/Smog.Web.csproj` and is
 shown next to the name at the top of the side menu. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Copyright 2026 Roscoe Sincero.
+
+SMOG is licensed under the [Apache License, Version 2.0](LICENSE). Third-party libraries in the project, such as
+USWDS, Leaflet, htmx and Angular, keep their own licenses.
