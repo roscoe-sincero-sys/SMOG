@@ -1,0 +1,43 @@
+@model TermHistoryModel
+@{
+    var permit = Model.ControllerName == "Permits";
+    ViewData["Title"] = permit ? "Permit history" : "License history";
+}
+<div class="smog-page">
+    <a class="smog-back" asp-controller="@Model.ControllerName" asp-action="Details" asp-route-id="@Model.RecordId">Back to record</a>
+    <div class="smog-page__header">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p class="smog-page__subtitle">@Model.RecordName · @Model.RecordNumber</p>
+        </div>
+    </div>
+    @foreach (var entry in Model.Items)
+    {
+        <section class="smog-card margin-bottom-3" aria-labelledby="term-@entry.RecordId">
+            <h2 class="smog-term-history-title" id="term-@entry.RecordId">
+                @if (entry.RecordId == Model.RecordId)
+                {
+                    <text>@ApplicationTypes.Name(entry.ApplicationTypeCode) · @entry.RecordName</text>
+                }
+                else
+                {
+                    <a asp-controller="@Model.ControllerName" asp-action="Details" asp-route-id="@entry.RecordId">
+                        @ApplicationTypes.Name(entry.ApplicationTypeCode) · @entry.RecordName
+                    </a>
+                }
+            </h2>
+            <dl class="smog-workflow-timing">
+                <div><dt>Status</dt><dd>@entry.StatusName</dd></div>
+                @if (permit)
+                {
+                    <div><dt>Licensee</dt><dd>@(entry.LicenseeName ?? "—")</dd></div>
+                    <div><dt>Site coordinates</dt><dd>@Fmt.Number(entry.Latitude, 6), @Fmt.Number(entry.Longitude, 6)</dd></div>
+                }
+                <div><dt>Application received</dt><dd>@Fmt.Date(entry.ReceivedDate)</dd></div>
+                <div><dt>Term start</dt><dd>@Fmt.Date(entry.StartDate)</dd></div>
+                <div><dt>Expiration date</dt><dd>@Fmt.Date(entry.ExpirationDate)</dd></div>
+                <div><dt>Actual end date</dt><dd>@Fmt.Date(entry.ActualEndDate)</dd></div>
+            </dl>
+        </section>
+    }
+</div>

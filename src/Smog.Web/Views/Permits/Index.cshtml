@@ -1,0 +1,40 @@
+@using System.Text.Json
+@model IReadOnlyList<RecentRecord>
+@{
+    ViewData["Title"] = "Permits";
+    var lookups = (Lookups)ViewData["Lookups"]!;
+    var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    var counties = JsonSerializer.Serialize(User.VisibleCounties(lookups.Counties).Select(c => new { value = c.CountyId.ToString(), label = c.CountyName }), json);
+    var statuses = JsonSerializer.Serialize(lookups.PermitSteps.Select(s => new { value = s.StatusCode, label = s.StatusName })
+        .Append(new { value = "PAUSED", label = "Paused" }), json);
+    var currentId = User.FindFirst(SmogClaims.AppUserId)?.Value;
+    var reviewers = JsonSerializer.Serialize(new[] { new { value = "-1", label = "Unassigned" } }.Concat(
+        lookups.Reviewers.Select(r => new { value = r.AppUserId.ToString(), label = r.AppUserId.ToString() == currentId ? "Assigned to me" : r.DisplayName })), json);
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Permits</h1>
+            <p class="smog-page__subtitle">Surface mining and oil &amp; gas permit master list</p>
+        </div>
+        @if (User.HasPermission(Permissions.PermitsInsert))
+        {
+            <div class="smog-page-actions">
+            <a class="usa-button smog-button--primary" href="/Permits/Create">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#add"></use></svg>New permit application
+            </a>
+            <a class="usa-button usa-button--outline" asp-action="FollowUp">Renew, transfer or modify a permit</a>
+            </div>
+        }
+    </div>
+    <partial name="_RecentRecordCards" model='new RecentRecordCardsModel("Permits", Model)' />
+    <section aria-labelledby="all-permits">
+        <h2 id="all-permits">All permits</h2>
+        <smog-permit-grid data-api="/api/permits" data-detail-url="/Permits/Details/" data-counties="@counties" data-statuses="@statuses" data-reviewers="@reviewers">
+            <p class="smog-grid-loading">Loading the permit list…</p>
+        </smog-permit-grid>
+    </section>
+</div>
+@section Scripts {
+    <script type="module" src="~/app/main.js" asp-append-version="true"></script>
+}

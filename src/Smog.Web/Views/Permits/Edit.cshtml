@@ -1,0 +1,85 @@
+@model PermitEditModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var isNew = Model.PermitId is null;
+    ViewData["Title"] = isNew ? "New permit application" : Model.ApplicationTypeCode == "NEW" ? "Edit permit"
+        : $"Edit {ApplicationTypes.Name(Model.ApplicationTypeCode).ToLowerInvariant()} application";
+    var lookups = (Lookups)ViewData["Lookups"]!;
+    var counties = new[] { new SelectListItem("- Select -", "") }.Concat(lookups.Counties.Select(c => new SelectListItem(c.CountyName, c.CountyId.ToString())));
+    var licenses = new[] { new SelectListItem("- None -", "") }.Concat(lookups.Licenses.Select(l => new SelectListItem(l.Label, l.LicenseId.ToString())));
+    var reviewers = new[] { new SelectListItem("- Unassigned -", "") }.Concat(lookups.Reviewers.Select(r => new SelectListItem(r.DisplayName, r.AppUserId.ToString())));
+    var types = PermitTypes.All.Select(t => new SelectListItem(t.Value, t.Key));
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            @if (!isNew) { <p class="smog-page__subtitle">Permit @ViewData["PermitNumber"]</p> }
+        </div>
+    </div>
+    @if (isNew)
+    {
+        <p>New applications start at <strong>Submission</strong>. The fiscal-year permit number is generated at the FY ID Generation step.</p>
+    }
+
+    <form method="post" asp-action="Save" class="usa-form usa-form--large smog-wide-form smog-permit-form" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" name="SubmissionKey" value="@Model.SubmissionKey" />
+        <input type="hidden" name="PermitId" value="@Model.PermitId" />
+        <input type="hidden" name="IdentityLocked" value="@Model.IdentityLocked.ToString()" />
+        <input type="hidden" name="ApplicationTypeCode" value="@Model.ApplicationTypeCode" />
+        <input type="hidden" name="ActualEndDate" value="@Fmt.IsoDate(Model.ActualEndDate)" />
+        @if (Model.IdentityLocked)
+        {
+            <input type="hidden" name="PermitTypeCode" value="@Model.PermitTypeCode" />
+            <input type="hidden" name="CountyId" value="@Model.CountyId" />
+            <input type="hidden" name="LicenseId" value="@Model.LicenseId" />
+        }
+
+        <fieldset class="usa-fieldset">
+            <legend class="usa-legend usa-legend--large">General information</legend>
+            <div class="smog-form-grid">
+                <partial name="_Field" model='new FieldModel(ViewData, "CommonName", "Common name (site or permittee)", Model.CommonName, Required: true)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "ApplicationReceivedDate", "Application received date", Model.ApplicationReceivedDate, "date", Required: isNew)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "PermitTypeCode", "Permit type", Model.PermitTypeCode, "select", Required: true, Options: types, Disabled: Model.IdentityLocked)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "CountyId", "County", Model.CountyId, "select", Required: true, Options: counties,
+                         Hint: User.HasPermission(Permissions.AllCounties) ? null : "You can only choose counties your role covers.", Disabled: Model.IdentityLocked)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "LicenseId", "Operator license", Model.LicenseId, "select", Options: licenses, Disabled: Model.IdentityLocked)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "ReviewerAppUserId", "Assigned reviewer", Model.ReviewerAppUserId, "select", Options: reviewers)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "NpdesNumber", "NPDES number", Model.NpdesNumber)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "SicCode", "SIC code", Model.SicCode, Hint: "Four digits, for example 1442.", Width: "small")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "EffectiveDate", "Effective date", Model.EffectiveDate, "date")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "ExpirationDate", "Expiration date", Model.ExpirationDate, "date")' />
+            </div>
+        </fieldset>
+
+        <fieldset class="usa-fieldset">
+            <legend class="usa-legend usa-legend--large">Site</legend>
+            <div class="smog-form-grid">
+                <partial name="_Field" model='new FieldModel(ViewData, "Acreage", "Permitted acreage", Model.Acreage, "number", Step: "0.01")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "BondRatePerAcre", "Bond rate per acre ($)", Model.BondRatePerAcre, "number", Step: "0.01")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "Latitude", "Latitude", Model.Latitude, "number", Step: "0.000001", Hint: "Decimal degrees, for example 39.4000")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "Longitude", "Longitude", Model.Longitude, "number", Step: "0.000001", Hint: "Decimal degrees, for example -76.6000")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "WetlandAcres", "Wetland mitigation acres", Model.WetlandAcres, "number", Step: "0.01")' />
+            </div>
+            <div class="smog-form-grid">
+                <partial name="_Field" model='new FieldModel(ViewData, "BlastingRequired", "Blasting required", Model.BlastingRequired, "checkbox")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "ReforestationRequired", "Reforestation required", Model.ReforestationRequired, "checkbox")' />
+            </div>
+        </fieldset>
+
+        <fieldset class="usa-fieldset">
+            <legend class="usa-legend usa-legend--large">Owner and identity</legend>
+            <div class="smog-form-grid">
+                <partial name="_Field" model='new FieldModel(ViewData, "OwnerFirstName", "Owner first name", Model.OwnerFirstName, AutoComplete: "off")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "OwnerLastName", "Owner last name", Model.OwnerLastName, AutoComplete: "off")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "OwnerSsn", "Owner Social Security number", null, AutoComplete: "off", NoEcho: true,
+                         Hint: Model.OwnerSsnLast4 is null ? "Nine digits. Stored encrypted." : $"On file: {Ssn.Masked(Model.OwnerSsnLast4)}. Leave blank to keep it; enter a new number to replace it.")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "FederalTaxId", "Federal tax ID", Model.FederalTaxId, AutoComplete: "off")' />
+            </div>
+        </fieldset>
+
+        <button type="submit" class="usa-button smog-button--primary">@(isNew ? "Create permit application" : "Save permit")</button>
+        <a class="usa-button usa-button--outline" href="@(isNew ? "/Permits" : $"/Permits/Details/{Model.PermitId}")">Cancel</a>
+    </form>
+</div>

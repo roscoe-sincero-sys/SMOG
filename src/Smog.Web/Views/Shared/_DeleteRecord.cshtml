@@ -1,0 +1,20 @@
+@model DeleteRecordModel
+@* Soft-delete with a required reason (requirements/RBAC.txt, permission 4). Shown only to roles that may delete; the
+   server and the database check again. A disclosure, so nothing is deleted by a single click and it works without
+   JavaScript. *@
+@{
+    var id = $"{Model.IdPrefix}delete-{Model.EntityType.ToLowerInvariant()}-{Model.Id}";
+}
+<details class="smog-delete @(Model.Compact ? "smog-delete--compact" : "")">
+    <summary>Delete<span class="usa-sr-only"> @Model.Label</span>…</summary>
+    <form method="post" action="/Records/Delete" asp-antiforgery="true" class="smog-delete__form">
+        <input type="hidden" name="entityType" value="@Model.EntityType" />
+        <input type="hidden" name="id" value="@Model.Id" />
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <input type="hidden" name="afterUrl" value="@Model.AfterUrl" />
+        <label class="usa-label" for="@id-reason">Reason for deleting @Model.Label <span class="smog-required">(required)</span></label>
+        <span class="usa-hint" id="@id-hint">Kept with the deletion record. The record is hidden, not erased; an administrator can restore it.</span>
+        <textarea class="usa-textarea" id="@id-reason" name="reason" required minlength="5" maxlength="500" rows="2" aria-describedby="@id-hint"></textarea>
+        <button type="submit" class="usa-button usa-button--secondary">Delete @Model.Label</button>
+    </form>
+</details>

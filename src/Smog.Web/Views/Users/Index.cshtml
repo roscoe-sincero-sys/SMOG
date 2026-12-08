@@ -1,0 +1,63 @@
+@model IReadOnlyList<UserListItem>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Users";
+    var roles = (IReadOnlyList<UserListItem>)ViewData["Roles"]!;
+    var roleOptions = new[] { new SelectListItem("All roles", "") }.Concat(roles.Select(r => new SelectListItem(r.RoleName, r.RoleCode)));
+    var statuses = new[] { "Active", "Disabled", "Locked out", "No password" };
+    var statusOptions = new[] { new SelectListItem("All statuses", "") }.Concat(statuses.Select(s => new SelectListItem(s, s)));
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Users</h1>
+            <p class="smog-page__subtitle">Accounts and the role each one holds. Roles and their counties are set on the Roles screen.</p>
+        </div>
+        <a class="usa-button smog-button--primary" href="/Users/Edit">
+            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#add"></use></svg>New user
+        </a>
+    </div>
+    <form class="smog-filters smog-filters--list" method="get" action="/Users" role="search" aria-label="Find user accounts">
+        <div class="smog-filter-fields">
+            <partial name="_Field" model='new FieldModel(ViewData, "q", "Search users", ViewData["Query"], "search", Hint: "Name, user name or email address", Prefix: "users-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "role", "Role", ViewData["Role"], "select", Options: roleOptions, Prefix: "users-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "status", "Account status", ViewData["Status"], "select", Options: statusOptions, Prefix: "users-")' />
+        </div>
+        <div class="smog-filter-actions">
+            <button class="usa-button smog-button--primary" type="submit">Apply filters</button>
+            <a class="usa-button usa-button--outline" href="/Users">Clear filters</a>
+        </div>
+    </form>
+    @if (Model.Count == 0)
+    {
+        <p class="smog-filter-results">No user accounts match.</p>
+    }
+    else
+    {
+    <p class="smog-filter-results">@Model.Count @(Model.Count == 1 ? "account" : "accounts")</p>
+    <div class="usa-table-container--scrollable" tabindex="0" role="region" aria-label="User accounts">
+        <table class="usa-table usa-table--borderless smog-table">
+            <caption class="usa-sr-only">User accounts</caption>
+            <thead><tr><th scope="col">Name</th><th scope="col">User name</th><th scope="col">Role</th><th scope="col">Jurisdiction</th>
+                <th scope="col">Status</th><th scope="col">Last sign-in (Eastern)</th><th scope="col"><span class="usa-sr-only">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <th scope="row"><a href="/Users/Edit/@u.AppUserId">@u.DisplayName</a><span class="smog-queue__meta">@u.Email</span></th>
+                        <td class="smog-mono">@u.UserName</td>
+                        <td>@u.RoleName</td>
+                        <td>@(u.CountyNames ?? "None assigned")</td>
+                        <td>
+                            @{ var status = u.AccountStatus; }
+                            <span class="usa-tag smog-status smog-status--@(status == "Active" ? "iss" : status == "Disabled" ? "error" : "warn")">@status</span>
+                        </td>
+                        <td>@Fmt.UtcAsLocal(u.LastLoginUtc)</td>
+                        <td><a href="/Users/SetPassword/@u.AppUserId">@(u.IsLockedOut ? "Unlock / reset password" : "Reset password")<span class="usa-sr-only"> for @u.DisplayName</span></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+</div>

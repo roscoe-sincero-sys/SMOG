@@ -1,0 +1,16 @@
+@model AlertModel
+@{
+    ViewData["Title"] = Model.Heading;
+    if (User.Identity?.IsAuthenticated != true) { Layout = "_LoginLayout"; }
+}
+<div class="smog-page">
+    <h1>@Model.Heading</h1>
+    <div class="usa-alert usa-alert--@Model.Type" role="alert">
+        <div class="usa-alert__body">
+            <p class="usa-alert__text">@Model.Message</p>
+            @* Matches the audit log (correlationId) and the application log, so support can find exactly what happened. *@
+            <p class="usa-alert__text smog-mono">Reference: @Context.CorrelationId()</p>
+        </div>
+    </div>
+    <p class="margin-top-3"><a class="usa-button usa-button--outline" href="/">Go to the dashboard</a></p>
+</div>

@@ -1,0 +1,12 @@
+@model DatabaseNotification
+@{
+    var source = string.IsNullOrWhiteSpace(Model.HostName) ? Model.IpAddress ?? "an unknown host"
+        : string.IsNullOrWhiteSpace(Model.IpAddress) ? Model.HostName : $"{Model.HostName} ({Model.IpAddress})";
+    var utc = DateTime.SpecifyKind(Model.CreatedDateUtc, DateTimeKind.Utc);
+}
+<li class="smog-database-notification">
+    <span class="smog-database-notification__priority smog-database-notification__priority--@Model.EventPriority.ToLowerInvariant()">@Model.EventPriority</span>
+    <p><strong>@Model.ChangedObject</strong> was @Model.Action by @(Model.LoginName ?? "an unknown user") at @source on
+        <time datetime="@utc.ToString("O")" data-notification-local-time>@Fmt.UtcAsLocal(utc) Eastern</time>.
+    </p>
+</li>

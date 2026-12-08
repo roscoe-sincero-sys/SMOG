@@ -1,0 +1,30 @@
+@model IReadOnlyList<UnusualActivityFinding>
+@{
+    var days = (int)ViewData["Days"]!;
+}
+@if (Model.Count == 0)
+{
+    <div class="usa-alert usa-alert--success usa-alert--slim"><div class="usa-alert__body"><p class="usa-alert__text">No unusual activity in the last @days day(s).</p></div></div>
+}
+else
+{
+    <p class="usa-sr-only">@Model.Count finding(s) in the last @days day(s).</p>
+    <div class="usa-table-container--scrollable" tabindex="0">
+        <table class="usa-table usa-table--borderless smog-table">
+            <caption class="usa-sr-only">Unusual activity findings</caption>
+            <thead><tr><th scope="col">Severity</th><th scope="col">Finding</th><th scope="col">User</th><th scope="col">IP address</th>
+                <th scope="col" class="text-right">Count</th><th scope="col">First (Eastern)</th><th scope="col">Last (Eastern)</th></tr></thead>
+            <tbody>
+                @foreach (var f in Model)
+                {
+                    <tr>
+                        <td><span class="usa-tag smog-status smog-status--@(f.Severity == "high" ? "error" : "warn")">@f.Severity</span></td>
+                        <th scope="row">@f.Detail</th>
+                        <td>@(f.UserName ?? "—")</td><td class="smog-mono">@(f.IpAddress ?? "—")</td>
+                        <td class="text-right">@f.EventCount</td><td>@Fmt.UtcAsLocal(f.FirstUtc)</td><td>@Fmt.UtcAsLocal(f.LastUtc)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

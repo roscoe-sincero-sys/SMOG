@@ -1,0 +1,46 @@
+@model IReadOnlyList<SearchHit>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var q = ViewData["Query"] as string;
+    ViewData["Title"] = "Search results";
+    ViewData["HideGlobalSearch"] = true;
+    var types = (IReadOnlyList<KeyValuePair<string, string>>)ViewData["Types"]!;
+    var typeOptions = new[] { new SelectListItem("All record types", "") }.Concat(types.Select(t => new SelectListItem(t.Value, t.Key)));
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <h1>Search results</h1>
+    </div>
+    <form class="smog-filters smog-filters--list" method="get" action="/Home/Search" role="search" aria-label="Search all records">
+        <div class="smog-filter-fields">
+            <partial name="_Field" model='new FieldModel(ViewData, "q", "Search all records", q, "search", Hint: "Enter at least two characters to search by name or record number.", Prefix: "records-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "type", "Record type", ViewData["Type"], "select", Options: typeOptions, Prefix: "records-")' />
+        </div>
+        <div class="smog-filter-actions">
+            <button class="usa-button smog-button--primary" type="submit">Search</button>
+            <a class="usa-button usa-button--outline" href="/Home/Search">Clear search</a>
+        </div>
+    </form>
+    @if (q?.Length is >= 2 && Model.Count == 0)
+    {
+        <p class="smog-filter-results">No records match “@q”.</p>
+    }
+    else if (Model.Count > 0)
+    {
+        <p class="smog-filter-results">@Model.Count @(Model.Count == 1 ? "record" : "records") found for “@q”.
+            @if (Model.GroupBy(h => h.EntityType).Any(g => g.Count() >= 25)) { <text>Showing up to 25 matches for each record type.</text> }
+        </p>
+        <div class="usa-table-container--scrollable" tabindex="0" role="region" aria-label="Record search results">
+        <table class="usa-table usa-table--borderless smog-table">
+            <caption class="usa-sr-only">Search results</caption>
+            <thead><tr><th scope="col">Type</th><th scope="col">Record</th><th scope="col">Details</th></tr></thead>
+            <tbody>
+                @foreach (var h in Model)
+                {
+                    <tr><td>@SearchHit.Types.GetValueOrDefault(h.EntityType, h.EntityType)</td><th scope="row"><a href="@h.Url">@h.Title</a></th><td>@h.Subtitle</td></tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    }
+</div>

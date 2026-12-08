@@ -1,0 +1,135 @@
+@model ViolationListModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var filters = Model.Filters;
+    var grid = Model.Grid;
+    var pageCount = grid.TotalCount == 0 ? 0 : (grid.TotalCount - 1) / grid.PageSize + 1;
+    var first = (grid.PageNumber - 1) * grid.PageSize + 1;
+    var canOpenPermits = User.HasPermission(Permissions.Permits);
+    var showActions = User.HasPermission(Permissions.ComplianceUpdate) || User.HasPermission(Permissions.ComplianceDelete);
+    var countyOptions = new[] { new SelectListItem("All available counties", "") }.Concat(Model.Counties.Select(c => new SelectListItem(c.CountyName, c.CountyId.ToString())));
+    var statuses = new[] { new SelectListItem("All statuses", ""), new SelectListItem("Open", "INVESTIGATED"), new SelectListItem("Resolved", "RESOLVED") };
+    var deadlines = new[] { new SelectListItem("Any deadline", ""), new SelectListItem("Overdue", "-1"), new SelectListItem("Due in the next 30 days", "30") };
+    string PageUrl(int number) => Url.Action("Index", "Compliance", filters.RouteValues(number), null, null, "all-notices")!;
+}
+@if (Model.Recent.Count > 0)
+{
+    <section aria-labelledby="recent-notices" class="margin-bottom-4">
+        <div class="smog-recent-section-heading">
+            <h2 id="recent-notices">Recently entered notices</h2>
+            <a href="#all-notices">Go to all notices</a>
+        </div>
+        <ul class="smog-violations" role="list">
+            @foreach (var notice in Model.Recent)
+            {
+                <li><partial name="_ViolationCard" model="new ViolationListItemModel(notice, filters, grid.PageNumber)" /></li>
+            }
+        </ul>
+    </section>
+}
+<section aria-labelledby="all-notices">
+    <h2 id="all-notices">All notices</h2>
+    @if (ViewData["Flash"] is string flash)
+    {
+        <p class="smog-filter-results" role="status" tabindex="-1" data-autofocus>@flash</p>
+    }
+    <form class="smog-filters smog-filters--list" method="get" action="/Compliance#all-notices" role="search" aria-label="Find notices of violation"
+          hx-get="/Compliance" hx-target="#compliance-notices" hx-push-url="true" hx-sync="#compliance-notices:replace">
+        <div class="smog-filter-fields">
+            <partial name="_Field" model='new FieldModel(ViewData, "q", "Search notices", filters.Q, "search", Hint: "Notice number, site, permit number or description", Prefix: "violation-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "status", "Notice status", filters.Status, "select", Options: statuses, Prefix: "violation-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "countyId", "County", filters.CountyId, "select", Options: countyOptions, Prefix: "violation-")' />
+        </div>
+        <details class="smog-filter-more" open="@(filters.IssuedFrom is not null || filters.IssuedThrough is not null || filters.Deadline is not null)">
+            <summary>More filters</summary>
+            <div class="smog-filter-fields">
+                <partial name="_Field" model='new FieldModel(ViewData, "issuedFrom", "Issued on or after", filters.IssuedFrom, "date", Prefix: "violation-")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "issuedThrough", "Issued through", filters.IssuedThrough, "date", Prefix: "violation-")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "deadline", "Open notice deadline", filters.Deadline, "select", Options: deadlines, Prefix: "violation-")' />
+            </div>
+        </details>
+        <div class="smog-filter-actions">
+            <button class="usa-button smog-button--primary" type="submit">Apply filters</button>
+            <a class="usa-button usa-button--outline" href="/Compliance#all-notices" hx-get="/Compliance" hx-target="#compliance-notices"
+               hx-push-url="true" hx-sync="#compliance-notices:replace">Clear filters</a>
+        </div>
+    </form>
+
+    @if (grid.Items.Count == 0)
+    {
+        <p role="status" tabindex="-1" data-autofocus>@(filters.IsFiltered ? "No notices match your filters." : "No notices of violation are on file.")</p>
+    }
+    else
+    {
+        <p class="smog-filter-results" role="status" tabindex="-1" data-autofocus>Showing @first to @(first + grid.Items.Count - 1) of @grid.TotalCount notices. Open notices appear first.</p>
+        <div class="usa-table-container--scrollable" role="region" aria-label="Notices of violation (scrollable)" tabindex="0">
+            <table class="usa-table usa-table--borderless usa-table--striped smog-table smog-notice-grid">
+                <caption class="usa-sr-only">Notices matching the grid filters</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Notice number</th>
+                        <th scope="col">Site and permit</th>
+                        <th scope="col">County</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Issued</th>
+                        <th scope="col">Due</th>
+                        <th scope="col" class="text-right">Penalty</th>
+                        @if (showActions) { <th scope="col">Actions</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var notice in grid.Items)
+                    {
+                        <tr>
+                            <th scope="row" class="smog-mono">
+                                @if (canOpenPermits)
+                                {
+                                    <a href="/Permits/Details/@notice.PermitId?tab=bonds#permit-notice-@notice.ViolationId">@notice.ViolationNumber</a>
+                                }
+                                else { @notice.ViolationNumber }
+                            </th>
+                            <td>
+                                @notice.CommonName
+                                <span class="display-block smog-muted">@(notice.PermitNumber ?? "Permit number pending")</span>
+                            </td>
+                            <td>@notice.CountyName</td>
+                            <td class="smog-notice-grid__description">@notice.Reason</td>
+                            <td>
+                                <partial name="_StatusTag" model='(notice.ViolationStatusCode, notice.IsOpen ? "Open" : "Resolved")' />
+                                @if (notice.ResolvedDate is { } resolved)
+                                {
+                                    <span class="display-block smog-muted">Closed @Fmt.Date(resolved)</span>
+                                }
+                            </td>
+                            <td>@Fmt.Date(notice.IssuedDate)</td>
+                            <td>@Fmt.Date(notice.DueDate)</td>
+                            <td class="text-right">@Fmt.Money(notice.PenaltyAmount)</td>
+                            @if (showActions)
+                            {
+                                <td><partial name="_ViolationActions" model="new ViolationListItemModel(notice, filters, grid.PageNumber, InGrid: true)" /></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (pageCount > 1)
+        {
+            <nav class="usa-pagination" aria-label="Notice pages" hx-boost="true" hx-target="#compliance-notices"
+                 hx-push-url="true" hx-sync="#compliance-notices:replace">
+                <ul class="usa-pagination__list">
+                    @if (grid.PageNumber > 1)
+                    {
+                        <li class="usa-pagination__item usa-pagination__arrow"><a class="usa-pagination__link" href="@PageUrl(grid.PageNumber - 1)">Previous<span class="usa-sr-only"> page</span></a></li>
+                    }
+                    <li class="usa-pagination__item" aria-current="page">Page @grid.PageNumber of @pageCount</li>
+                    @if (grid.PageNumber < pageCount)
+                    {
+                        <li class="usa-pagination__item usa-pagination__arrow"><a class="usa-pagination__link" href="@PageUrl(grid.PageNumber + 1)">Next<span class="usa-sr-only"> page</span></a></li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</section>

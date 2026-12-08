@@ -1,0 +1,34 @@
+@using System.Text.Json
+@model IReadOnlyList<RecentRecord>
+@{
+    ViewData["Title"] = "Licenses";
+    var lookups = (Lookups)ViewData["Lookups"]!;
+    var statuses = JsonSerializer.Serialize(lookups.LicenseSteps.Where(s => s.StatusCode != "EXPIRED").Select(s => new { value = s.StatusCode, label = s.StatusName })
+        .Append(new { value = "EXP", label = "Expired" })
+        .Append(new { value = "PAUSED", label = "Paused" }),
+        new JsonSerializerOptions(JsonSerializerDefaults.Web));
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Licenses</h1>
+            <p class="smog-page__subtitle">Mining operator licensure registry</p>
+        </div>
+        @if (User.HasPermission(Permissions.LicensesInsert))
+        {
+            <a class="usa-button smog-button--primary" href="/Licenses/Create">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#add"></use></svg>New license application
+            </a>
+        }
+    </div>
+    <partial name="_RecentRecordCards" model='new RecentRecordCardsModel("Licenses", Model)' />
+    <section aria-labelledby="all-licenses">
+        <h2 id="all-licenses">All licenses</h2>
+        <smog-license-grid data-api="/api/licenses" data-detail-url="/Licenses/Details/" data-statuses="@statuses">
+            <p class="smog-grid-loading">Loading the license list…</p>
+        </smog-license-grid>
+    </section>
+</div>
+@section Scripts {
+    <script type="module" src="~/app/main.js" asp-append-version="true"></script>
+}

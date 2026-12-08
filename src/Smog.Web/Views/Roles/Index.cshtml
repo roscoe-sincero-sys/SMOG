@@ -1,0 +1,37 @@
+@model IReadOnlyList<RoleItem>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Roles";
+    ViewData["LinkRoles"] = true;
+    var catalog = (IReadOnlyList<PermissionInfo>)ViewData["Catalog"]!;
+    var permissionOptions = new[] { new SelectListItem("Any permission", "") }.Concat(catalog.OrderBy(p => p.PermissionName)
+        .Select(p => new SelectListItem(p.PermissionName, p.PermissionCode)));
+    var jurisdictionOptions = new[] { new SelectListItem("Any jurisdiction", ""), new SelectListItem("All counties", "all"),
+        new SelectListItem("Limited or no counties", "limited") };
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Roles</h1>
+            <p class="smog-page__subtitle">What each role may do, and in which counties</p>
+        </div>
+        <a class="usa-button smog-button--primary" href="/Roles/Edit">
+            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#add"></use></svg>New role
+        </a>
+    </div>
+    <p>Each user holds one role, chosen on the <a href="/Users">Users</a> screen. A role is built from the permissions below
+       and a jurisdiction. Changing a role's permissions or counties signs its users out, so the change applies at once.</p>
+    <form class="smog-filters smog-filters--list" method="get" action="/Roles" role="search" aria-label="Find roles">
+        <div class="smog-filter-fields">
+            <partial name="_Field" model='new FieldModel(ViewData, "q", "Search roles", ViewData["Query"], "search", Hint: "Role name or code", Prefix: "roles-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "permission", "Has permission", ViewData["Permission"], "select", Options: permissionOptions, Prefix: "roles-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "scope", "Jurisdiction", ViewData["Scope"], "select", Options: jurisdictionOptions, Prefix: "roles-")' />
+        </div>
+        <div class="smog-filter-actions">
+            <button class="usa-button smog-button--primary" type="submit">Apply filters</button>
+            <a class="usa-button usa-button--outline" href="/Roles">Clear filters</a>
+        </div>
+    </form>
+    @if (Model.Count == 0) { <p class="smog-filter-results">No roles match.</p> }
+    else { <partial name="_RoleMatrix" model="Model" view-data="ViewData" /> }
+</div>

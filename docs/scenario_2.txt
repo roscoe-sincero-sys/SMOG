@@ -1,0 +1,58 @@
+
+
+1. Surface Mining permits can be renewed.  In these cases, the same permit number is used.
+
+These means that in addition to a pause/restart for each application, there is also a permit history as well.
+
+The application for the renewal will have its own pause/restart history since that is by application.
+
+Permit history is by permit number with its own start and expiration, etc..  Permit history is generally also by common name/latLong.
+
+Note: permit history is not by licensee/common name as permits can be transferred.  So that leaves only common name/latLog as the only unique identifier combination in addition to permit number.
+
+So this means that user must select the licensee first and then select from a list of common names/permit number to select the correct permit to renew.
+
+Applicants usually apply for renewals prior to current permit expiring.  So users would need a list of permits that are 15 days or less from expiring.  The permit expiration drop down for the permit filer should include that 15 day option.
+
+Renewals are like new permits, the turnaround times apply.  
+
+The UI should indicate whether a surface mining permit is new or renewal.  Oil and Gas permits don't have renewals; only surface mining.
+
+It should be important to keep track of two things: application for permits and the permits themselves.
+
+The current permit can still be active while the renewal application, its replacement, is still being processed.
+
+2. Surface Mining can be transfered.  The permit is currently held by licensee A.  Licensee B is applying to have the permit transferred to B provided that A had agreed to it and MDE agrees.
+
+These type of applications (transfers) are not subject to permit turnaround times as it only applies to NEW and RENEWALS.
+
+Similar to renewals, there is a permit history where the licensee had changed.
+
+3. Surface Mining permits can be modified.
+
+These type of applications (modifications) are not subject to permit turnaround times as it only applies to NEW and RENEWALS.
+
+Similar to renewals, there is a record that the permit was approved for modification.
+
+4. Permit status should show it had ended.
+
+Users need to option to "close" out permits where an expired permit is not in the process of being renewed just like they have the ability to select withdrawn or denied.  If users already know it won't be renewed, they should be able to change the status to "Expired".
+
+For others, there should be an automatic update of the permit status to "Expired" for permits that have already passed its expiration date by 60 (calendar) days or more AND there is no renewal in progress. 
+
+Once the renewal is issued, withdrawn, denied, or otherwise the process has stopped, the current permit should automatically be set to "Expired" also.
+
+Note: Expired don't meet that the record is locked.  The site might still be in operation and they need the option to log that to issue an NOV since they are operating without a permit.  This is also true for denied, withdrawn, and other statuses.
+
+5. Permits can be terminated or extended.
+
+Permits that have not expired yet can be terminated.  Users should be able to set that status as well.  So this means permits have start date, expiration date, and actual end date.  Permits can be terminated early so its actual end date will be before expiration date.  Permits can be extended while its renewal is being worked on so its actual end date will be after the expiration date.
+
+6. Licenses can be renewed like surface mining permits.  So there is a license history.
+
+
+
+
+
+
+

@@ -1,0 +1,18 @@
+@model ViolationListItemModel
+@{
+    var notice = Model.Notice;
+    var returnUrl = Url.Action("Index", "Compliance", Model.Filters.RouteValues(Model.PageNumber), null, null,
+        Model.InGrid ? "all-notices" : "recent-notices")!;
+}
+@if (notice.IsOpen && User.HasPermission(Permissions.ComplianceUpdate))
+{
+    var resolveUrl = Url.Action("Resolve", "Compliance", Model.Filters.RouteValues(Model.PageNumber, notice.ViolationId, Model.InGrid))!;
+    <form method="post" action="@resolveUrl" asp-antiforgery="true" hx-post="@resolveUrl" hx-target="#compliance-notices" hx-disabled-elt="find button">
+        <button type="submit" class="usa-button @(Model.InGrid ? "usa-button--outline smog-notice-grid__verify" : "smog-button--primary width-full")">Verify compliance<span class="usa-sr-only"> for @notice.ViolationNumber</span></button>
+    </form>
+}
+@if (User.HasPermission(Permissions.ComplianceDelete))
+{
+    <partial name="_DeleteRecord" model='new DeleteRecordModel("VIOLATION", notice.ViolationId, $"violation {notice.ViolationNumber}", returnUrl, returnUrl,
+        Compact: true, IdPrefix: Model.InGrid ? "grid-" : "")' />
+}

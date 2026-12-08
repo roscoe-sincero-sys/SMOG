@@ -1,0 +1,21 @@
+@model SsnValueModel
+@* Masked by default. Revealing is a POST (audited server-side as PII_REVEAL); masking again re-reads the last four digits. *@
+<span id="@Model.Id" class="smog-ssn">
+    @if (Model.Revealed is not null || Model.MaskUrl is not null)
+    {
+        <span class="smog-mono" data-autofocus tabindex="-1">@(Model.Revealed ?? "Not on file")</span>
+        <button type="button" class="usa-button usa-button--unstyled smog-ssn__toggle" hx-get="@Model.MaskUrl" hx-target="#@Model.Id" hx-swap="outerHTML">
+            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#visibility_off"></use></svg>Mask
+        </button>
+    }
+    else
+    {
+        <span class="smog-mono" data-autofocus tabindex="-1">@Ssn.Masked(Model.Last4)</span>
+        @if (Model.RevealUrl is not null && Model.Last4 is not null)
+        {
+            <button type="button" class="usa-button usa-button--unstyled smog-ssn__toggle" hx-post="@Model.RevealUrl" hx-target="#@Model.Id" hx-swap="outerHTML">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#visibility"></use></svg>Reveal<span class="usa-sr-only"> full number (recorded in the audit log)</span>
+            </button>
+        }
+    }
+</span>

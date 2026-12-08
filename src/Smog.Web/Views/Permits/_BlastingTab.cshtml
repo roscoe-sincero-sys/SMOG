@@ -1,0 +1,56 @@
+@model PermitDetailViewModel
+@{
+    var id = Model.Permit.PermitId;
+}
+@if (!Model.Permit.BlastingRequired)
+{
+    <p class="smog-note">Blasting is not marked as required for this permit.</p>
+}
+@if (Model.BlastRecords.Count == 0)
+{
+    <p>No blast records.</p>
+}
+else
+{
+    <div class="usa-table-container--scrollable" tabindex="0">
+        <table class="usa-table usa-table--borderless smog-table">
+            <caption>Blast data and seismograph readings</caption>
+            <thead>
+                <tr><th scope="col">Date and time</th><th scope="col" class="text-right">PPV 1 (in/s)</th><th scope="col" class="text-right">PPV 2</th>
+                    <th scope="col" class="text-right">PPV 3</th><th scope="col" class="text-right">Peak sound (dB)</th><th scope="col">Location</th>
+                    @if (Model.CanDelete) { <th scope="col"><span class="usa-sr-only">Actions</span></th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.BlastRecords)
+                {
+                    <tr>
+                        <th scope="row">@b.BlastLocalDateTime.ToString("MM/dd/yyyy HH:mm")</th>
+                        <td class="text-right">@Fmt.Number(b.PpvPrimary, 3)</td><td class="text-right">@Fmt.Number(b.PpvSecondary, 3)</td>
+                        <td class="text-right">@Fmt.Number(b.PpvTertiary, 3)</td><td class="text-right">@Fmt.Number(b.PeakSoundDb, 1)</td>
+                        <td>@(b.BlastLocation ?? "—")</td>
+                        @if (Model.CanDelete)
+                        {
+                            <td><partial name="_DeleteRecord" model='new DeleteRecordModel("BLAST_RECORD", b.BlastRecordId, $"the blast of {b.BlastLocalDateTime:MM/dd/yyyy HH:mm}", $"/Permits/Details/{id}?tab=blasting", $"/Permits/Details/{id}?tab=blasting", Compact: true)' /></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.CanInsert)
+{
+    <details class="smog-disclosure">
+        <summary>Record a blast</summary>
+        <form hx-post="/Permits/AddBlastRecord/@id" hx-target="#permit-tabs" hx-swap="outerHTML" method="post" action="/Permits/AddBlastRecord/@id" asp-antiforgery="true" class="usa-form smog-form-grid">
+            <partial name="_Field" model='new FieldModel(ViewData, "BlastLocalDateTime", "Blast date and time (local)", null, "datetime-local", Required: true)' />
+            <partial name="_Field" model='new FieldModel(ViewData, "BlastLocation", "Location on site")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "PpvPrimary", "PPV, seismograph 1 (in/s)", null, "number", Step: "0.001")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "PpvSecondary", "PPV, seismograph 2 (in/s)", null, "number", Step: "0.001")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "PpvTertiary", "PPV, seismograph 3 (in/s)", null, "number", Step: "0.001")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "PeakSoundDb", "Peak sound (dB)", null, "number", Step: "0.1")' />
+            <div class="smog-form-grid__full"><button class="usa-button smog-button--primary" type="submit">Save blast record</button></div>
+        </form>
+    </details>
+}

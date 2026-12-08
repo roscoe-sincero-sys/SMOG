@@ -1,0 +1,52 @@
+@model FieldModel
+@{
+    var error = Model.Error;
+    var describedBy = Model.DescribedBy;
+    var widthClass = Model.Width is null ? "" : $"usa-input--{Model.Width}";
+}
+@if (Model.Type == "checkbox")
+{
+    <div class="usa-form-group @(error is null ? "" : "usa-form-group--error")">
+        @if (error is not null) { <span class="usa-error-message" id="@(Model.Id)-error">@error</span> }
+        <div class="usa-checkbox">
+            <input class="usa-checkbox__input" id="@Model.Id" type="checkbox" name="@Model.Name" value="true" checked="@Model.Checked"
+                   aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" />
+            <label class="usa-checkbox__label" for="@Model.Id">@Model.Label</label>
+            <input type="hidden" name="@Model.Name" value="false" />
+        </div>
+        @if (Model.Hint is not null) { <span class="usa-hint" id="@(Model.Id)-hint">@Model.Hint</span> }
+    </div>
+}
+else
+{
+    <div class="usa-form-group @(error is null ? "" : "usa-form-group--error")">
+        <label class="usa-label @(error is null ? "" : "usa-label--error")" for="@Model.Id">
+            @Model.Label
+            @if (Model.Required) { <abbr title="required" class="usa-hint usa-hint--required">*</abbr> }
+        </label>
+        @if (Model.Hint is not null) { <span class="usa-hint" id="@(Model.Id)-hint">@Model.Hint</span> }
+        @if (error is not null) { <span class="usa-error-message" id="@(Model.Id)-error">@error</span> }
+        @switch (Model.Type)
+        {
+            case "select":
+                <select class="usa-select @widthClass" id="@Model.Id" name="@Model.Name" required="@Model.Required" disabled="@Model.Disabled"
+                        aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" aria-invalid="@(error is null ? null : "true")">
+                    @foreach (var o in Model.Options ?? [])
+                    {
+                        var selected = Model.Current is not null ? o.Value == Model.Current : o.Selected;
+                        <option value="@o.Value" selected="@selected">@o.Text</option>
+                    }
+                </select>
+                break;
+            case "textarea":
+                <textarea class="usa-textarea" id="@Model.Id" name="@Model.Name" required="@Model.Required" rows="4"
+                          aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" aria-invalid="@(error is null ? null : "true")">@Model.Current</textarea>
+                break;
+            default:
+                <input class="usa-input @widthClass" id="@Model.Id" name="@Model.Name" type="@Model.Type" value="@Model.Current"
+                       required="@Model.Required" autocomplete="@Model.AutoComplete" step="@Model.Step"
+                       aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" aria-invalid="@(error is null ? null : "true")" />
+                break;
+        }
+    </div>
+}

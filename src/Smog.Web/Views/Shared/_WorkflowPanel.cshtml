@@ -1,0 +1,104 @@
+@model WorkflowPanelModel
+@{
+    var timing = Model.Timing;
+    var inProgress = !WorkflowTiming.IsComplete(Model.StatusCode);
+    var stopped = Model.StatusCode is "DENIED" or "WITHDRAWN";
+}
+<section class="smog-card margin-bottom-4" aria-labelledby="workflow-timing-heading">
+    <h2 class="smog-card__heading" id="workflow-timing-heading">Workflow timing</h2>
+    <dl class="smog-workflow-timing">
+        <div>
+            <dt>Application received</dt>
+            <dd>@Fmt.Date(timing.ReceivedDate)</dd>
+        </div>
+        @if (stopped || !inProgress || Model.ShowTurnaround)
+        {
+            <div>
+            @if (stopped)
+            {
+                <dt>Closed</dt>
+                <dd>@Fmt.Date(timing.StoppedDate)</dd>
+            }
+            else if (inProgress)
+            {
+                <dt>Calculated through</dt>
+                <dd>@Fmt.Date(timing.AsOfDate)</dd>
+            }
+            else
+            {
+                <dt>Issued</dt>
+                <dd>@Fmt.Date(timing.IssuedDate)</dd>
+            }
+            </div>
+        }
+        <div>
+            <dt>Days paused</dt>
+            <dd>@timing.PausedDays</dd>
+        </div>
+        @if (Model.ShowTurnaround && !stopped)
+        {
+            <div>
+                <dt>Turnaround days</dt>
+                <dd>@(timing.TurnaroundDays?.ToString() ?? "—")</dd>
+            </div>
+        }
+        @if (Model.StatusCode == "DENIED" && timing.Stop?.Comment is { Length: > 0 } reason)
+        {
+            <div class="smog-workflow-timing__reason">
+                <dt>Denial reason</dt>
+                <dd>@reason</dd>
+            </div>
+        }
+    </dl>
+    <p><a asp-controller="@Model.ControllerName" asp-action="PauseHistory" asp-route-id="@Model.RecordId">Pause and restart history</a></p>
+    @if (Model.CanUpdate && inProgress)
+    {
+        <details class="smog-disclosure">
+            <summary>Workflow actions</summary>
+            <div class="smog-workflow-actions">
+                <section aria-labelledby="workflow-pause-heading">
+                    <h3 id="workflow-pause-heading" class="smog-card__heading">Pause or restart</h3>
+                    <form asp-controller="@Model.ControllerName" asp-action="ChangeWorkflow" asp-route-id="@Model.RecordId"
+                          method="post" class="usa-form">
+                        <input type="hidden" name="Action" value="@(Model.IsPaused ? "RESTART" : "PAUSE")" />
+                        <input type="hidden" name="ExpectedStatusCode" value="@Model.StatusCode" />
+                        <input type="hidden" name="ExpectedPaused" value="@(Model.IsPaused ? "true" : "false")" />
+                        @if (!Model.IsPaused)
+                        {
+                            <label class="usa-label" for="workflow-pause-reason">Pause reason (required)</label>
+                            <textarea class="usa-textarea" name="Reason" id="workflow-pause-reason" maxlength="1000" rows="3" required></textarea>
+                        }
+                        <button class="usa-button usa-button--outline" type="submit">@(Model.IsPaused ? "Restart workflow" : "Pause workflow")</button>
+                    </form>
+                </section>
+                <section aria-labelledby="workflow-close-heading">
+                    <h3 id="workflow-close-heading" class="smog-card__heading">Close application</h3>
+                    <form asp-controller="@Model.ControllerName" asp-action="ChangeWorkflow" asp-route-id="@Model.RecordId"
+                          method="post" class="usa-form smog-workflow-close">
+                        <input type="hidden" name="ExpectedStatusCode" value="@Model.StatusCode" />
+                        <input type="hidden" name="ExpectedPaused" value="@(Model.IsPaused ? "true" : "false")" />
+                        @if (Model.CanApprove)
+                        {
+                            <label class="usa-label" for="workflow-close-action">Outcome</label>
+                            <select class="usa-select" id="workflow-close-action" name="Action" required>
+                                <option value="">Select an outcome</option>
+                                <option value="WITHDRAW">Withdraw</option>
+                                <option value="DENY">Deny</option>
+                            </select>
+                            <div class="smog-denial-reason">
+                                <label class="usa-label" for="workflow-denial-reason">Denial reason (optional)</label>
+                                <textarea class="usa-textarea" name="Reason" id="workflow-denial-reason" maxlength="1000" rows="3"></textarea>
+                            </div>
+                            <button class="usa-button usa-button--outline" type="submit">Close application</button>
+                        }
+                        else
+                        {
+                            <input type="hidden" name="Action" value="WITHDRAW" />
+                            <button class="usa-button usa-button--outline" type="submit">Withdraw application</button>
+                        }
+                    </form>
+                </section>
+            </div>
+        </details>
+    }
+</section>

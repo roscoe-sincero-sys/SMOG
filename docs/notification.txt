@@ -1,0 +1,52 @@
+
+A former tech lead once said this to the project manager:
+
+"It seems that the database is out of sync with the code".
+
+Our applications call database stored procedures for almost everything.  The source of the problem is that we have a rogue manager with sysadmin rights. So the former lead was correct; he simply didn't have access or knowledge to show it.
+
+This manager announces "hotfixes" with no record or details.  Sometimes, nothing was announced and the manager makes changes anyway such as disabling versioning for tables for the single purpose of deleting all records in those tables and leave no trail.  So developers test their procedures that results in no errors but leads to failures in higher environments like UAT (often called STAGE) and definitely PRODUCTION.
+
+In SMOG, we already have a database trigger that logs database changes.
+
+We need a similar trigger that will eventually be used to notify users who are currently logged in that the database had changed.  For users at the login screen, they will get a warning that the database had changed.  
+
+The database changes does not prevent users from logging in or perform actions; it is used to notify users that changes were made to the database since the application or its configuration (appsettings) was last modified.
+
+During development, logged in users should get a lot of notifications.  That is expected.  In STAGE and PROD, it should be close to zero.
+
+1. Need a table that stores a database signature.  Table name util.databaseSignature.  It is system versioned.
+
+Fields include dbSignature, eventType (alter_procedure, alter_table, etc.), eventPriority, objectType, schemaName, ObjectName, loginName, databaseUser, programName,  hostName, sqlSpid, ipAddress.
+
+Ideally the hostName identifies the desktop or laptop that the user was using to make these changes.
+
+A trigger will populate this table.  
+
+eventPriority is CRITICAL for events that deletes existing tables, procedures, and other objects.
+eventPriority is WARNING for events that alters existing tables, procedures, and other objects.
+eventPriority is CAUTION for events that creates new tables, procedures, and other objects.
+
+2.  The database signature is defined as CONVERT(varchar(50), CRYPT_GEN_RANDOM(10), 2).  Generates a new one each time there was a database change.
+
+For example, "B7D27ABAA8C2AE7637BA" is a database signature.
+
+This value is copied to the application's appSetting.
+
+So when the application compares the two values and it is different, users get notified.
+
+3.  SMOG has a bell icon for notification.  It looks redundant as the Dashboard does the same thing.
+
+This bell icon is to provide a system alert that the application and database no longer match.
+
+We will need a new notification table for these system alters.
+
+It will record which users who had received notifications.  Only users who are logged in are notified.
+
+4. The notification will inform users the following:
+
+eventPriority - objectName was created/updated/deleted by user at hostName (IP address) on createdDateUTC (displayed as local time for user).
+
+5.  The bell icon shows a pop-up of the last 3 notifications in descending order.  At the top of the pop-up, there should be a link to show all of the notification that user received.
+
+

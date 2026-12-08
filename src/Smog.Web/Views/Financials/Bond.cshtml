@@ -1,0 +1,39 @@
+@model BondForm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var isNew = Model.BondId is null;
+    ViewData["Title"] = isNew ? "Add a bond" : "Edit bond";
+    var permits = (IReadOnlyList<PermitListItem>)ViewData["Permits"]!;
+    var permitOptions = new[] { new SelectListItem("- Select -", "") }.Concat(permits.Select(p => new SelectListItem($"{p.PermitNumber ?? "(pending)"} - {p.CommonName}", p.PermitId.ToString())));
+    var types = BondCodes.Types.Select(t => new SelectListItem(t.Value, t.Key));
+    var actions = BondCodes.Actions.Select(a => new SelectListItem(a.ToLowerInvariant(), a));
+    var statuses = BondCodes.Statuses.Select(a => new SelectListItem(a.ToLowerInvariant(), a));
+    var decisions = BondCodes.Decisions.Select(a => new SelectListItem(a.ToLowerInvariant(), a));
+    var canApprove = User.HasPermission(Permissions.Approve);
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header"><h1>@ViewData["Title"]</h1></div>
+    <form method="post" asp-action="SaveBond" class="usa-form usa-form--large" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" name="BondId" value="@Model.BondId" />
+        <partial name="_Field" model='new FieldModel(ViewData, "BondNumber", "Bond number", Model.BondNumber, Required: true)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "PermitId", "Permit", Model.PermitId, "select", Required: true, Options: permitOptions)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "BondAmount", "Coverage amount ($)", Model.BondAmount, "number", Required: true, Step: "0.01")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "IssuedBy", "Issuing institution", Model.IssuedBy, Required: true)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "BondTypeCode", "Bond type", Model.BondTypeCode, "select", Required: true, Options: types)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "ActionTypeCode", "Action type", Model.ActionTypeCode, "select", Required: true, Options: actions)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "IssueDate", "Issue date", Model.IssueDate, "date", Required: true)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "BondStatusCode", "Bond status", Model.BondStatusCode, "select", Required: true, Options: statuses)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "DecisionCode", "MDE decision", Model.DecisionCode, "select", Required: true, Options: decisions,
+                 Hint: canApprove ? null : "Approving or denying a bond requires an approver role.")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "ReplacementDueDate", "Replacement due date", Model.ReplacementDueDate, "date", Hint: "Bond grace period end, if a replacement is required.")' />
+        <button type="submit" class="usa-button smog-button--primary">Save bond</button>
+        <a class="usa-button usa-button--outline" href="/Financials">Cancel</a>
+    </form>
+    @if (Model.BondId is not null && User.HasPermission(Permissions.FinancialsDelete))
+    {
+        <section class="margin-top-4" aria-label="Delete this bond">
+            <partial name="_DeleteRecord" model='new DeleteRecordModel("BOND", Model.BondId.Value, $"bond {Model.BondNumber}", $"/Financials/Bond/{Model.BondId}", "/Financials")' />
+        </section>
+    }
+</div>

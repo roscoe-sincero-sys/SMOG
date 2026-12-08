@@ -1,0 +1,22 @@
+@model ViolationForm
+@{
+    ViewData["Title"] = "Issue a notice of violation";
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header"><h1>Issue a notice of violation</h1></div>
+    <p>The notice number (NV-MP-YY-NNN) is assigned when you save.</p>
+    <form method="post" asp-action="Create" class="usa-form usa-form--large" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" name="SubmissionKey" value="@Model.SubmissionKey" />
+        <partial name="/Views/Financials/_ReceiptRecordPicker.cshtml" model='new ReceiptRecordPickerModel("permit", Model.PermitId, Model.PermitLabel, Url.Action("NoticePermits", "GridApi"), "Permit (required)")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "Reason", "Violation description", Model.Reason, "textarea", Required: true)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "PenaltyAmount", "Penalty ($)", Model.PenaltyAmount, "number", Step: "0.01")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "IssuedDate", "Date issued", Model.IssuedDate, "date")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "DueDate", "Compliance due date", Model.DueDate, "date")' />
+        <button type="submit" class="usa-button smog-button--primary">Issue notice</button>
+        <a class="usa-button usa-button--outline" href="/Compliance">Cancel</a>
+    </form>
+</div>
+@section Scripts {
+    <script src="~/js/receipt-record-picker.js" asp-append-version="true"></script>
+}

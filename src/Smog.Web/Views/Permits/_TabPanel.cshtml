@@ -1,0 +1,114 @@
+@model PermitDetailViewModel
+@{
+    var p = Model.Permit;
+    var activeLabel = PermitDetailViewModel.Tabs.First(t => t.Key == Model.ActiveTab).Label;
+}
+<div id="permit-tabs" class="smog-tabs">
+    <nav aria-label="Permit sections">
+        <ul class="smog-tabs__list">
+            @foreach (var (key, label) in PermitDetailViewModel.Tabs)
+            {
+                var active = key == Model.ActiveTab;
+                <li>
+                    <a href="/Permits/Details/@p.PermitId?tab=@key" class="smog-tabs__tab @(active ? "is-active" : "")" aria-current="@(active ? "page" : null)"
+                       hx-get="/Permits/Tab/@p.PermitId?tab=@key" hx-target="#permit-tabs" hx-swap="outerHTML" hx-push-url="/Permits/Details/@p.PermitId?tab=@key">@label</a>
+                </li>
+            }
+        </ul>
+    </nav>
+
+    <section class="smog-tabs__panel" aria-labelledby="tab-heading">
+        <h2 id="tab-heading" class="smog-tabs__heading" tabindex="-1" data-autofocus>@activeLabel</h2>
+        @if (ViewData["Flash"] is string flash)
+        {
+            <partial name="_Alert" model='new AlertModel("success", "Saved", flash)' />
+        }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="usa-alert usa-alert--error usa-alert--slim" role="alert"><div class="usa-alert__body">
+                <ul class="usa-alert__text">
+                    @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors)) { <li>@e.ErrorMessage</li> }
+                </ul>
+            </div></div>
+        }
+
+        @switch (Model.ActiveTab)
+        {
+            case "general":
+                <div class="smog-grid-2">
+                    <dl class="smog-dl">
+                        <dt>Company / permittee</dt><dd>@(p.CompanyName ?? p.CommonName)</dd>
+                        <dt>Operator license</dt>
+                        <dd>@if (p.LicenseId is not null) { <a href="/Licenses/Details/@p.LicenseId">@(p.LicenseNumber ?? "Number pending")</a> } else { <text>—</text> }</dd>
+                        <dt>NPDES number</dt><dd class="smog-mono">@(p.NpdesNumber ?? "—")</dd>
+                        <dt>SIC code</dt><dd class="smog-mono">@(p.SicCode ?? "—")</dd>
+                        <dt>Effective date</dt><dd>@Fmt.Date(p.EffectiveDate)</dd>
+                        <dt>Expiration date</dt><dd>@Fmt.Date(p.ExpirationDate)</dd>
+                        <dt>Actual end date</dt><dd>@Fmt.Date(p.ActualEndDate)</dd>
+                        <dt>Assigned reviewer</dt><dd>@(p.ReviewerName ?? "Unassigned")</dd>
+                        <dt>Coordinates</dt><dd class="smog-mono">@(p.Latitude is null ? "—" : $"{p.Latitude}, {p.Longitude}")</dd>
+                        <dt>Last changed</dt><dd>@Fmt.UtcAsLocal(p.ModifiedDateUtc) by @p.ModifiedBy</dd>
+                    </dl>
+                    @{
+                        var covered = p.BondCoverageAmount >= p.RequiredBondAmount;
+                    }
+                    <div class="smog-callout @(covered ? "smog-callout--ok" : "smog-callout--warn")">
+                        <h3>Bond verification</h3>
+                        <p>Required: <strong>@Fmt.Money(p.RequiredBondAmount)</strong> (@Fmt.Number(p.Acreage) ac × @Fmt.Money(p.BondRatePerAcre)/ac)</p>
+                        <p>Issued coverage: <strong>@Fmt.Money(p.BondCoverageAmount)</strong></p>
+                        <p class="smog-callout__status">@(covered ? "Coverage meets the requirement." : "Coverage is below the requirement.")</p>
+                    </div>
+                </div>
+                break;
+
+            case "owner":
+                <ul class="smog-figures">
+                    <li class="smog-figure smog-figure--green"><span>Bond rate</span><strong>@Fmt.Money(p.BondRatePerAcre) / ac</strong></li>
+                    <li class="smog-figure smog-figure--dark"><span>Permitted acreage</span><strong>@Fmt.Number(p.Acreage) ac</strong></li>
+                    <li class="smog-figure"><span>Wetland mitigation</span><strong>@Fmt.Number(p.WetlandAcres) ac</strong></li>
+                </ul>
+                <h3>Owner and identity records</h3>
+                <dl class="smog-dl">
+                    <dt>Owner name</dt><dd>@($"{p.OwnerFirstName} {p.OwnerLastName}".Trim() is { Length: > 0 } n ? n : "—")</dd>
+                    <dt>Social Security number</dt>
+                    <dd><partial name="_SsnValue" model='new SsnValueModel("owner-ssn", null, null, p.OwnerSsnLast4, Model.CanRevealPii ? $"/Permits/RevealSsn/{p.PermitId}" : null)' /></dd>
+                    <dt>Federal tax ID</dt><dd class="smog-mono">@(p.FederalTaxId ?? "—")</dd>
+                    <dt>Blasting required</dt><dd>@(p.BlastingRequired ? "Yes" : "No")</dd>
+                    <dt>Reforestation required</dt><dd>@(p.ReforestationRequired ? "Yes" : "No")</dd>
+                </dl>
+                break;
+
+            case "reports":
+                <partial name="_ReportsTab" model="Model" />
+                break;
+
+            case "blasting":
+                <partial name="_BlastingTab" model="Model" />
+                break;
+
+            case "bonds":
+                <partial name="_BondsTab" model="Model" />
+                break;
+
+            case "history":
+                @if (Model.History.Count == 0)
+                {
+                    <p>No workflow history.</p>
+                }
+                else
+                {
+                    <ol class="smog-timeline">
+                        @foreach (var e in Model.History)
+                        {
+                            <li>
+                                <strong>@e.ActionLabel</strong>
+                                <span class="smog-timeline__meta">@Fmt.UtcAsLocal(e.OccurredUtc) · @(e.ActorName ?? "system")</span>
+                                @if (!string.IsNullOrEmpty(e.Comment)) { <span class="smog-timeline__comment">@e.Comment</span> }
+                            </li>
+                        }
+                    </ol>
+                }
+                break;
+        }
+    </section>
+</div>

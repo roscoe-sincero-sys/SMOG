@@ -1,0 +1,23 @@
+
+
+In addition to RLS, different roles can be built like a lego-set based on the following "legos":
+
+1. read records
+2. update records
+3. insert records
+4. soft-delete records
+5. reveal SSN
+6. view audit logs
+7. manage users
+8. approve
+9. jurisdiction (a specific county list, all counties).
+10. SMOG Configuration for managing roles
+
+Example: 
+administrator would have 1, 2, 3, 4, 5, 6, 7, 8, 9 (all counties), 10
+program manager: 1, 2, 3, 4, 5, 6, 7, 8, 9 (all counties)
+supervisor: 1, 2, 3, 4, 5, 8, 9 (all counties)
+Staff: 1, 2, 3, 4, 9 (Garrett, Alleghany)
+Auditor: 1, 6
+
+Include a screen to manage roles, separate from users screen which attaches roles to users.

@@ -1,0 +1,23 @@
+@model LicenseRenewalModel
+@{
+    ViewData["Title"] = "Renew license";
+    var form = Model.Form;
+}
+<div class="smog-page smog-page--narrow">
+    <a class="smog-back" asp-action="Details" asp-route-id="@Model.License.LicenseId">Back to license</a>
+    <div class="smog-page__header">
+        <div>
+            <h1>Renew license</h1>
+            <p class="smog-page__subtitle">@Model.License.CompanyName · @Model.License.DisplayNumber</p>
+        </div>
+    </div>
+    <form method="post" asp-action="Renew" asp-route-id="@Model.License.LicenseId" class="usa-form usa-form--large" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" name="SourceId" value="@Model.License.LicenseId" />
+        <input type="hidden" name="ApplicationTypeCode" value="RENEWAL" />
+        <input type="hidden" name="SubmissionKey" value="@form.SubmissionKey" />
+        <partial name="_Field" model='new FieldModel(ViewData, "ReceivedDate", "Application received date", form.ReceivedDate, "date", Required: true)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "ProposedExpirationDate", "Proposed expiration date (optional)", form.ProposedExpirationDate, "date")' />
+        <button type="submit" class="usa-button smog-button--primary">Create renewal application</button>
+    </form>
+</div>

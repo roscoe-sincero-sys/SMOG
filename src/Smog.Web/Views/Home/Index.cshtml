@@ -1,0 +1,107 @@
+﻿@model DashboardViewModel
+@{
+    ViewData["Title"] = "Executive Dashboard";
+    var s = Model.Summary;
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Executive Dashboard</h1>
+            <p class="smog-page__subtitle">@Config["Branding:LongName"]</p>
+        </div>
+        @if (User.HasPermission(Permissions.Dictionary))
+        {
+            <a class="usa-button usa-button--outline" href="/Dictionary">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#list"></use></svg>Data dictionary
+            </a>
+        }
+    </div>
+
+    <section aria-labelledby="metrics-heading">
+        <h2 id="metrics-heading" class="usa-sr-only">Key figures</h2>
+        <ul class="smog-metrics">
+            @* Each figure belongs to a module; it shows only to roles that can open that module. *@
+            @if (User.HasPermission(Permissions.Permits))
+            {
+                <li class="smog-metric smog-metric--red"><a class="smog-metric__label" href="/Permits">Permits</a><span class="smog-metric__value">@s.PermitCount</span></li>
+            }
+            @if (User.HasPermission(Permissions.Licenses))
+            {
+                <li class="smog-metric smog-metric--blue"><a class="smog-metric__label" href="/Licenses">Licenses</a><span class="smog-metric__value">@s.LicenseCount</span></li>
+            }
+            @if (User.HasPermission(Permissions.Compliance))
+            {
+                <li class="smog-metric smog-metric--orange"><a class="smog-metric__label" href="/Compliance?status=INVESTIGATED">Open violations</a><span class="smog-metric__value">@s.OpenViolationCount</span></li>
+            }
+            @if (User.HasPermission(Permissions.Financials))
+            {
+                <li class="smog-metric smog-metric--green"><span class="smog-metric__label">Receipts this fiscal year</span><span class="smog-metric__value">@Fmt.Money(s.ReceiptTotalFiscalYear)</span></li>
+                <li class="smog-metric smog-metric--gold"><a class="smog-metric__label" href="/Financials?bond-status=PENDING#bonds-heading">Bonds pending</a><span class="smog-metric__value">@s.PendingBondCount</span></li>
+            }
+        </ul>
+    </section>
+
+
+    <div class="smog-grid-2 margin-top-4">
+        @if (User.HasPermission(Permissions.Permits))
+        {
+        <section class="smog-card" aria-labelledby="permit-queue-heading">
+            <h2 id="permit-queue-heading" class="smog-card__heading">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#schedule"></use></svg>Permit application queue
+            </h2>
+            @if (Model.PermitQueue.Count == 0)
+            {
+                <p>No permits are waiting.</p>
+            }
+            else
+            {
+                <ul class="smog-queue">
+                    @foreach (var p in Model.PermitQueue)
+                    {
+                        <li>
+                            <a href="/Permits/Details/@p.PermitId" class="smog-queue__item">
+                                <span><strong>@p.CommonName</strong><span class="smog-queue__meta">@(p.PermitNumber ?? "Number pending") · @p.CountyName</span></span>
+                                <partial name="_StatusTag" model="(p.StatusCode, p.StatusName)" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        }
+
+        @if (User.HasPermission(Permissions.Licenses))
+        {
+        <section class="smog-card" aria-labelledby="license-queue-heading">
+            <h2 id="license-queue-heading" class="smog-card__heading">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#person"></use></svg>Operator license queue
+            </h2>
+            @if (Model.LicenseQueue.Count == 0)
+            {
+                <p>No licenses are waiting.</p>
+            }
+            else
+            {
+                <ul class="smog-queue">
+                    @foreach (var l in Model.LicenseQueue)
+                    {
+                        <li>
+                            <a href="/Licenses/Details/@l.LicenseId" class="smog-queue__item">
+                                <span><strong>@l.CompanyName</strong><span class="smog-queue__meta">@(l.LicenseNumber ?? "Number pending")</span></span>
+                                <partial name="_StatusTag" model="(l.StatusCode, l.StatusName)" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        }
+    </div>
+
+    <section class="smog-card margin-top-4" aria-labelledby="alerts-heading">
+        <h2 id="alerts-heading" class="smog-card__heading">
+            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#notifications_active"></use></svg>Needs attention
+        </h2>
+        <partial name="_AlertList" model="Model.Alerts" />
+    </section>
+</div>

@@ -1,0 +1,58 @@
+@model UserEditModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var isNew = Model.AppUserId is null;
+    ViewData["Title"] = isNew ? "New user" : "Edit user";
+    var roles = (IReadOnlyList<RoleItem>)ViewData["Roles"]!;
+    // Without "manage roles", only roles no broader than your own can be given (the database enforces this too).
+    var current = roles.FirstOrDefault(r => r.RoleCode == Model.RoleCode);
+    var locked = !isNew && current is not null && !current.IsAssignable;
+    var roleOptions = roles.Where(r => r.IsAssignable || r.RoleCode == Model.RoleCode)
+                           .Select(r => new SelectListItem($"{r.RoleName} ({r.Jurisdiction})", r.RoleCode));
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header"><h1>@ViewData["Title"]</h1></div>
+    @if (locked)
+    {
+        <div class="usa-alert usa-alert--warning usa-alert--slim margin-bottom-2"><div class="usa-alert__body"><p class="usa-alert__text">
+            This user's role (@current!.RoleName) grants more than your own, so you cannot change their account.</p></div></div>
+    }
+    <form method="post" asp-action="Edit" class="usa-form usa-form--large" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" name="AppUserId" value="@Model.AppUserId" />
+        <partial name="_Field" model='new FieldModel(ViewData, "DisplayName", "Full name", Model.DisplayName, Required: true, AutoComplete: "off")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "UserName", "User name", Model.UserName, Required: true, AutoComplete: "off")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "Email", "E-mail (receives sign-in codes)", Model.Email, "email", Required: true, AutoComplete: "off")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "JobTitle", "Job title", Model.JobTitle)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "RoleCode", "Role", Model.RoleCode, "select", Required: true, Options: roleOptions)' />
+
+        <details class="smog-disclosure">
+            <summary>What each role can do</summary>
+            <p class="usa-hint">Roles, their permissions and their counties are set on the <a href="/Roles">Roles</a> screen
+               by someone with the "Manage roles" permission. The role decides which counties the user can see.</p>
+            <partial name="_RoleMatrix" model="roles" />
+        </details>
+
+        <partial name="_Field" model='new FieldModel(ViewData, "IsActive", "Account active", Model.IsActive, "checkbox", Hint: "Inactive users cannot sign in. Changing this or the role signs the user out at once.")' />
+
+        @if (isNew)
+        {
+            <partial name="_Field" model='new FieldModel(ViewData, "NewPassword", "Initial password", null, "password", Required: true, AutoComplete: "new-password",
+                     Hint: $"At least {PasswordPolicy.MinimumLength} characters. Give it to the user through a separate channel; they can change it after signing in.")' />
+        }
+        <button type="submit" class="usa-button smog-button--primary" disabled="@locked">Save user</button>
+        <a class="usa-button usa-button--outline" href="/Users">Cancel</a>
+    </form>
+
+    @if (!isNew)
+    {
+        <section class="smog-card margin-top-4" aria-labelledby="sessions-heading">
+            <h2 id="sessions-heading" class="smog-card__heading">Sessions</h2>
+            <p>Sign this user out on every device now, for example while investigating suspicious activity. They can sign in
+               again with their password and a new code unless you also make the account inactive.</p>
+            <form method="post" action="/Users/EndSessions/@Model.AppUserId" asp-antiforgery="true">
+                <button type="submit" class="usa-button usa-button--secondary">Sign out everywhere</button>
+            </form>
+        </section>
+    }
+</div>

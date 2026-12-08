@@ -1,0 +1,105 @@
+@model IReadOnlyList<RoleItem>
+@{
+    var linkRoles = ViewData["LinkRoles"] is true;
+    var catalog = (IReadOnlyList<PermissionInfo>)ViewData["Catalog"]!;
+    var modules = PermissionCatalog.RecordModules(catalog);
+    var moduleCodes = modules.Select(m => m.Screen.PermissionCode).ToHashSet();
+    var otherGroups = catalog.Where(p => p.CategoryCode != "RECORD" && !moduleCodes.Contains(p.PermissionCode))
+        .GroupBy(p => p.CategoryCode).ToList();
+    var recordActions = new[] { Permissions.Insert, Permissions.Read, Permissions.Update, Permissions.Delete };
+}
+<div class="usa-table-container--scrollable" tabindex="0" role="region" aria-label="Roles and their permissions">
+    <table class="usa-table usa-table--borderless usa-table--compact smog-table smog-role-matrix">
+        <caption class="usa-sr-only">Roles and their permissions. A check mark means the role has the permission.</caption>
+        <colgroup><col /></colgroup>
+        @if (modules.Count > 0)
+        {
+            <colgroup span="@modules.Count"></colgroup>
+        }
+        @foreach (var group in otherGroups)
+        {
+            <colgroup span="@group.Count()"></colgroup>
+        }
+        <colgroup span="2"></colgroup>
+        <thead>
+            <tr>
+                <td></td>
+                @if (modules.Count > 0)
+                {
+                    <th scope="colgroup" colspan="@modules.Count" class="smog-role-matrix__group smog-cat--record">
+                        Record actions
+                        <div class="smog-role-legend">
+                            <button type="button" class="smog-role-legend__button" popovertarget="role-action-legend"
+                                    aria-label="Record action abbreviations" aria-describedby="role-action-legend">
+                                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#info_outline"></use></svg>
+                            </button>
+                            <div id="role-action-legend" class="smog-role-legend__panel" role="tooltip" popover="auto">
+                                <dl>
+                                    <dt>C</dt><dd>Create</dd>
+                                    <dt>R</dt><dd>Read</dd>
+                                    <dt>U</dt><dd>Update</dd>
+                                    <dt>D</dt><dd>Delete (soft-delete)</dd>
+                                    <dt>N/A</dt><dd>No access to the module</dd>
+                                </dl>
+                                <p>County limits and special permissions still apply.</p>
+                            </div>
+                        </div>
+                    </th>
+                }
+                @foreach (var group in otherGroups)
+                {
+                    <th scope="colgroup" colspan="@group.Count()" class="smog-role-matrix__group smog-cat--@group.Key.ToLowerInvariant()">@PermissionCatalog.CategoryNames.GetValueOrDefault(group.Key, group.Key)</th>
+                }
+                <td colspan="2"></td>
+            </tr>
+            <tr>
+                <th scope="col">Role</th>
+                @foreach (var module in modules)
+                {
+                    <th scope="col" class="smog-role-matrix__module smog-cat--record">@module.Screen.PermissionName</th>
+                }
+                @foreach (var group in otherGroups)
+                {
+                    @foreach (var p in group)
+                    {
+                        <th scope="col" class="smog-role-matrix__perm smog-cat--@group.Key.ToLowerInvariant()">@p.PermissionName</th>
+                    }
+                }
+                <th scope="col">Jurisdiction</th>
+                <th scope="col" class="text-right">Users</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <th scope="row">
+                        @if (linkRoles) { <a href="/Roles/Edit/@r.RoleId">@r.RoleName</a> } else { @r.RoleName }
+                        <span class="smog-mono smog-muted">@r.RoleCode</span>
+                    </th>
+                    @foreach (var module in modules)
+                    {
+                        var canRead = r.Permissions.Contains(Permissions.Read) && r.Permissions.Contains(module.Screen.PermissionCode);
+                        var actions = canRead ? recordActions.Where(action => action == Permissions.Read
+                            || r.Permissions.Contains(Permissions.ForRecordAction(module.Screen.PermissionCode, action)))
+                            .Select(PermissionCatalog.RecordActionLabel).ToList() : [];
+                        <td class="smog-role-matrix__module smog-cat--record">
+                            <span aria-hidden="true">@(canRead ? string.Join(", ", actions.Select(action => action[0])) : "N/A")</span>
+                            <span class="usa-sr-only">@(canRead ? string.Join(", ", actions) : "No access to the module")</span>
+                        </td>
+                    }
+                    @foreach (var group in otherGroups)
+                    {
+                        @foreach (var p in group)
+                        {
+                            var granted = r.Permissions.Contains(p.PermissionCode);
+                            <td class="smog-role-matrix__mark smog-cat--@group.Key.ToLowerInvariant()"><span aria-hidden="true">@(granted ? "✓" : "")</span><span class="usa-sr-only">@(granted ? "Yes" : "No")</span></td>
+                        }
+                    }
+                    <td class="smog-role-matrix__scope">@r.Jurisdiction</td>
+                    <td class="text-right">@r.UserCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

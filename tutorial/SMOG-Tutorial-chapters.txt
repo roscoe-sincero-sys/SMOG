@@ -1,0 +1,8 @@
+0:00  Introduction
+0:35  1. Reset your password
+1:44  2. Licenses, permits, fees and violations
+4:13  3. The permit clock and permit history
+5:19  4. Managing roles
+6:05  5. Managing users
+6:46  6. The audit log
+7:15  Summary

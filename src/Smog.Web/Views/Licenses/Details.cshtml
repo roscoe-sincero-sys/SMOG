@@ -1,0 +1,123 @@
+@model LicenseDetailViewModel
+@{
+    var l = Model.License;
+    ViewData["Title"] = l.CompanyName;
+    var next = Model.NextStep;
+    var canAdvance = next is not null && !l.IsPaused && Model.CanUpdate && (!next.RequiresApprover || Model.CanApprove);
+}
+<div class="smog-page">
+    <a class="smog-back" href="/Licenses">
+        <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#arrow_back"></use></svg>Back to the license list
+    </a>
+
+    <partial name="_Stepper" model='new StepperModel { Steps = Model.Steps, CurrentSortOrder = Model.CurrentStepOrder, Label = "License workflow progress" }' />
+
+    <div class="smog-record-header">
+        <div>
+            <h1 class="smog-record-title">@l.CompanyName</h1>
+            <p class="smog-record-meta">
+                <partial name="_StatusTag" model='l.IsPaused ? ("PAUSED", "Paused") : l.IsExpired ? ("EXP", "Expired") : (l.StatusCode, l.StatusName)' />
+                <span class="smog-mono">License @l.DisplayNumber</span>
+                <span>@ApplicationTypes.Name(l.ApplicationTypeCode) application</span>
+            </p>
+        </div>
+        <div class="smog-actions">
+            @if (Model.CanUpdate)
+            {
+                <a class="usa-button usa-button--outline" href="/Licenses/Edit/@l.LicenseId">
+                    <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#edit"></use></svg>Edit
+                </a>
+            }
+            @if (Model.CanDelete)
+            {
+                <partial name="_DeleteRecord" model='new DeleteRecordModel("LICENSE", l.LicenseId, $"license {l.DisplayNumber}", $"/Licenses/Details/{l.LicenseId}", "/Licenses")' />
+            }
+            @if (canAdvance)
+            {
+                <form method="post" action="/Licenses/Advance/@l.LicenseId" asp-antiforgery="true" hx-post="/Licenses/Advance/@l.LicenseId" class="smog-advance">
+                    <input type="hidden" name="expectedStatusCode" value="@l.StatusCode" />
+                    <label class="usa-sr-only" for="advance-comment">Comment for the workflow history (optional)</label>
+                    <input class="usa-input smog-advance__comment" id="advance-comment" name="comment" maxlength="1000" placeholder="Comment (optional)" />
+                    <button type="submit" class="usa-button @(next!.RequiresApprover ? "smog-button--gold" : "smog-button--primary")">@(next.StatusCode == "ASGN" && l.SourceLicenseId is not null ? "Confirm license number" : LicenseDetailViewModel.ActionLabel(next.StatusCode))</button>
+                </form>
+            }
+            else if (!l.IsPaused && next is not null && next.RequiresApprover && Model.CanUpdate)
+            {
+                <p class="smog-note">Next step: <strong>@next.StatusName</strong>. This is an MDE decision for an approver.</p>
+            }
+            else if (l.StatusCode == "ISS" && !l.IsExpired)
+            {
+                <p class="smog-note smog-note--success">License active.</p>
+            }
+        </div>
+    </div>
+
+    <nav class="smog-section-links" aria-label="Related license records">
+        <a asp-action="TermHistory" asp-route-id="@l.LicenseId">License history</a>
+        @if (l.PendingApplicationId is int pendingRenewal)
+        {
+            <a asp-action="Details" asp-route-id="@pendingRenewal">View pending renewal</a>
+        }
+        else if (l.CanRenew && Model.CanInsert)
+        {
+            <a asp-action="Renew" asp-route-id="@l.LicenseId">Renew license</a>
+        }
+        @if (l.SourceLicenseId is int source)
+        {
+            <a asp-action="Details" asp-route-id="@source">Previous license term</a>
+        }
+        @if (l.ReplacedByLicenseId is int replacement)
+        {
+            <a asp-action="Details" asp-route-id="@replacement">Successor license term</a>
+        }
+    </nav>
+    <partial name="_WorkflowPanel" model='new WorkflowPanelModel("Licenses", l.LicenseId, l.StatusCode, l.IsPaused, Model.CanUpdate, Model.CanApprove, Model.Timing)' />
+    <div class="smog-grid-2">
+        <section class="smog-card" aria-labelledby="identity-heading">
+            <h2 id="identity-heading" class="smog-card__heading">Licensee</h2>
+            <dl class="smog-dl">
+                <dt>Control number</dt><dd class="smog-mono">@(l.ControlNumber?.ToString() ?? "—")</dd>
+                <dt>Licensee SSN</dt>
+                <dd><partial name="_SsnValue" model='new SsnValueModel("licensee-ssn", null, null, l.LicenseeSsnLast4, Model.CanRevealPii ? $"/Licenses/RevealSsn/{l.LicenseId}" : null)' /></dd>
+                <dt>Federal employer ID</dt><dd class="smog-mono">@(l.FederalTaxId ?? "—")</dd>
+                <dt>Application date</dt><dd>@Fmt.Date(l.ApplicationDate)</dd>
+                <dt>Expiration date</dt><dd>@Fmt.Date(l.ExpirationDate)</dd>
+                <dt>Actual end date</dt><dd>@Fmt.Date(l.ActualEndDate)</dd>
+                <dt>Last action</dt><dd>@Fmt.Date(l.LastActionDate)</dd>
+                <dt>Last changed</dt><dd>@Fmt.UtcAsLocal(l.ModifiedDateUtc) by @l.ModifiedBy</dd>
+            </dl>
+        </section>
+        <section class="smog-card" aria-labelledby="permits-heading">
+            <h2 id="permits-heading" class="smog-card__heading">Permits held under this license</h2>
+            @if (Model.Permits.Count == 0)
+            {
+                <p>None that you can see.</p>
+            }
+            else
+            {
+                <ul class="smog-queue">
+                    @foreach (var p in Model.Permits)
+                    {
+                        <li><a class="smog-queue__item" href="/Permits/Details/@p.PermitId">
+                            <span><strong>@p.CommonName</strong><span class="smog-queue__meta">@(p.PermitNumber ?? "Number pending")</span></span>
+                            <span class="usa-tag smog-status">@p.StatusName</span></a></li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    <section class="smog-card margin-top-4" aria-labelledby="history-heading">
+        <h2 id="history-heading" class="smog-card__heading">Workflow history</h2>
+        <ol class="smog-timeline">
+            @foreach (var e in Model.History)
+            {
+                <li>
+                    <strong>@e.ActionLabel</strong>
+                    <span class="smog-timeline__meta">@Fmt.UtcAsLocal(e.OccurredUtc) · @(e.ActorName ?? "system")</span>
+                    @if (!string.IsNullOrEmpty(e.Comment)) { <span class="smog-timeline__comment">@e.Comment</span> }
+                </li>
+            }
+        </ol>
+    </section>
+</div>

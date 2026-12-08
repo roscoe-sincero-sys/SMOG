@@ -1,0 +1,265 @@
+﻿@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject PermissionCatalog Catalog
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var shortName = Config["Branding:ShortName"];
+    var longName = Config["Branding:LongName"];
+    var envLabel = Config["Branding:EnvironmentLabel"];
+    var appVersion = typeof(Program).Assembly.GetName().Version?.ToString(3);
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var today = DateTime.Today;
+    var index = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
+    bool OnIndex(string name) => index && string.Equals(controller, name, StringComparison.OrdinalIgnoreCase);
+    var canRead = User.HasPermission(Permissions.Read);
+    var newPermitShortcut = User.HasPermission(Permissions.PermitsInsert) && !OnIndex("Permits");
+    var newLicenseShortcut = User.HasPermission(Permissions.LicensesInsert) && !OnIndex("Licenses");
+    var receiptShortcut = User.HasPermission(Permissions.FinancialsInsert) && !OnIndex("Financials");
+    var mapShortcut = canRead && User.HasPermission(Permissions.Analytics) && !OnIndex("Reports");
+    var dictionaryShortcut = User.HasPermission(Permissions.Dictionary) && !OnIndex("Dictionary");
+    var hasQuickActions = newPermitShortcut || newLicenseShortcut || receiptShortcut || mapShortcut || dictionaryShortcut;
+    string Current(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "page" : "false";
+    string CurrentClass(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "usa-current" : "";
+    // The menu comes from the permission catalog: every screen the user's role may open, grouped and ordered as there.
+    var screens = await Catalog.ScreensForAsync(User);
+    // Collapsed or expanded: remembered in a cookie (set by site.js) so the page is drawn in the right state at once.
+    var navCollapsed = Context.Request.Cookies["smog.nav"] == "collapsed";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | @shortName</title>
+    <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0}' />
+    <link rel="stylesheet" href="~/lib/uswds/css/uswds.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/lib/uswds/js/uswds-init.min.js"></script>
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body hx-headers='{"RequestVerificationToken":"@token"}'>
+    <a class="usa-skipnav" href="#main-content">Skip to main content</a>
+
+    <section class="smog-banner" aria-label="Official portal banner">
+        <p class="smog-banner__agency">
+            <span class="smog-banner__dot" aria-hidden="true"></span>
+            <strong>@Config["Branding:AgencyBanner"]</strong>
+            <span class="smog-banner__program">@Config["Branding:ProgramName"]</span>
+        </p>
+        @if (!string.IsNullOrEmpty(envLabel))
+        {
+            <p class="smog-banner__env">Environment: <strong>@envLabel</strong></p>
+        }
+    </section>
+
+    <div class="smog-shell @(navCollapsed ? "smog-shell--collapsed" : "")" id="smog-shell">
+        <aside class="smog-sidebar" aria-label="Site navigation">
+            <div class="smog-sidebar__panel">
+                <div class="smog-sidebar__top">
+                    <div class="smog-brand">
+                        <svg class="usa-icon smog-brand__icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#verified_user"></use></svg>
+                        <span class="smog-brand__text">
+                            <span class="smog-brand__short">@shortName @if (appVersion is not null) { <span class="smog-brand__version">v@(appVersion)</span> }</span>
+                            <span class="smog-brand__long">@longName</span>
+                        </span>
+                    </div>
+                    <button type="button" class="smog-nav-toggle" id="smog-nav-toggle" aria-controls="smog-primary-nav" aria-expanded="@(navCollapsed ? "false" : "true")">
+                        <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#@(navCollapsed ? "navigate_next" : "navigate_before")"></use></svg>
+                        <span class="smog-nav-toggle__label">@(navCollapsed ? "Expand menu" : "Collapse menu")</span>
+                    </button>
+                </div>
+
+                <nav aria-label="Primary" id="smog-primary-nav" class="smog-nav">
+                    @if (User.HasPermission(Permissions.Read))
+                    {
+                        <ul class="usa-sidenav">
+                            <li class="usa-sidenav__item smog-nav__item">
+                                <a href="/" class="smog-nav__link @CurrentClass("Home")" aria-current="@Current("Home")" aria-describedby="nav-tip-dashboard">
+                                    <span class="smog-nav__icon smog-accent--slate"><svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#grid_view"></use></svg></span>
+                                    <span class="smog-nav__label">Dashboard</span>
+                                </a>
+                                <span class="smog-nav__tip" role="tooltip"><strong class="smog-nav__tip-name" aria-hidden="true">Dashboard</strong>
+                                    <span id="nav-tip-dashboard">Key figures, work queues and what needs attention.</span></span>
+                            </li>
+                        </ul>
+                    }
+                    @foreach (var group in screens.GroupBy(sc => sc.NavGroup ?? "Other"))
+                    {
+                        <h2 class="smog-nav-heading">@group.Key</h2>
+                        <ul class="usa-sidenav">
+                            @foreach (var sc in group)
+                            {
+                                var name = sc.ScreenUrl!.Trim('/');
+                                <li class="usa-sidenav__item smog-nav__item">
+                                    <a href="@sc.ScreenUrl" class="smog-nav__link @CurrentClass(name)" aria-current="@Current(name)" aria-describedby="nav-tip-@sc.PermissionCode">
+                                        <span class="smog-nav__icon smog-accent--@(sc.AccentCode ?? "slate")"><svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#@(sc.IconName ?? "list")"></use></svg></span>
+                                        <span class="smog-nav__label">@sc.PermissionName</span>
+                                    </a>
+                                    <span class="smog-nav__tip" role="tooltip"><strong class="smog-nav__tip-name" aria-hidden="true">@sc.PermissionName</strong>
+                                        <span id="nav-tip-@sc.PermissionCode">@sc.PermissionDescription</span></span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </nav>
+
+                <div class="smog-user">
+                    <span class="smog-user__avatar" aria-hidden="true">@User.Initials()</span>
+                    <span class="smog-user__text">
+                        <span class="smog-user__name">@User.FindFirst(SmogClaims.DisplayName)?.Value</span>
+                        <span class="smog-user__title">@User.FindFirst(SmogClaims.JobTitle)?.Value</span>
+                    </span>
+                </div>
+                <div class="smog-user__actions">
+                    <a href="/Account/ChangePassword" class="smog-user__action">
+                        <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#lock"></use></svg><span class="smog-user__action-label">Change password</span></a>
+                    <form method="post" action="/Account/Logout" id="sign-out-form">
+                        <input type="hidden" name="__RequestVerificationToken" value="@token" />
+                        <button type="submit" class="usa-button usa-button--unstyled smog-user__action">
+                            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#logout"></use></svg><span class="smog-user__action-label">Sign out</span></button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <div class="smog-main">
+            <header class="smog-topbar">
+                @if (ViewData["HideGlobalSearch"] is not true && canRead)
+                {
+                <form class="usa-search usa-search--small smog-search" role="search" aria-label="Search all records" action="/Home/Search" method="get">
+                    <label class="usa-sr-only" for="global-search">Search permits, licenses, bonds and violations</label>
+                    <input class="usa-input" id="global-search" type="search" name="q" autocomplete="off"
+                           placeholder="Search all records"
+                           hx-get="/Home/Search" hx-trigger="input changed delay:300ms, search" hx-target="#search-suggestions"
+                           aria-describedby="search-hint" aria-controls="search-suggestions" />
+                    <button class="usa-button" type="submit">
+                        <img src="/lib/uswds/img/usa-icons-bg/search--white.svg" class="usa-search__submit-icon" alt="Search" />
+                    </button>
+                    <span id="search-hint" class="usa-sr-only">Suggestions appear below as you type. Press Enter for all results.</span>
+                    <div id="search-suggestions" class="smog-search__suggestions" aria-live="polite"></div>
+                </form>
+                }
+
+                <div class="smog-topbar__meta">
+                    <p class="smog-fiscal">
+                        <span class="smog-fiscal__label">State fiscal date</span>
+                        <span class="smog-fiscal__value">@today.ToString("MM/dd/yyyy") (FY@(Fmt.FiscalYear(today) % 100))</span>
+                    </p>
+                    @if (hasQuickActions)
+                    {
+                        <a href="#quick-actions" class="usa-button smog-button--primary" aria-controls="quick-actions" data-open-modal>
+                            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#add"></use></svg>
+                            Quick action
+                        </a>
+                    }
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                    <div class="smog-alerts">
+                        <button type="button" id="database-notification-toggle" class="usa-button usa-button--outline smog-alerts__toggle"
+                                aria-expanded="false" aria-controls="alerts-panel" data-toggle-panel="alerts-panel">
+                            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#notifications"></use></svg>
+                            <span class="usa-sr-only">System alerts</span>
+                            <span id="database-notification-indicator" class="smog-alerts__indicator" aria-hidden="true" hidden></span>
+                        </button>
+                        <div id="alerts-panel" class="smog-alerts__panel" hidden>
+                            <a class="smog-alerts__all" href="/Notifications">View all system alerts</a>
+                            <h2 class="smog-panel-heading">System alerts</h2>
+                            <div id="alerts-panel-body" hx-get="/Notifications/Preview"
+                                 hx-sync="this:queue all"
+                                 hx-trigger="load, every 60s, click from:#database-notification-toggle">
+                                <p>Loading system alerts…</p>
+                            </div>
+                            <form id="database-notification-read" hidden hx-post="/Notifications/Read"
+                                  hx-trigger="notifications-viewed" hx-target="#alerts-panel-body"
+                                  hx-sync="#alerts-panel-body:queue all">
+                                <input type="hidden" name="throughId" />
+                            </form>
+                        </div>
+                    </div>
+                    }
+                </div>
+            </header>
+
+            <main id="main-content" class="smog-content" tabindex="-1">
+                <div id="database-notification-status" class="smog-database-notification-status" role="status" aria-live="polite"></div>
+                <div id="flash" role="status" aria-live="polite">
+                    @if (TempData["Flash"] is string flash)
+                    {
+                        <partial name="_Alert" model='new AlertModel("success", "Done", flash)' />
+                    }
+                    @if (TempData["FlashError"] is string flashError)
+                    {
+                        <partial name="_Alert" model='new AlertModel("error", "Not done", flashError)' />
+                    }
+                </div>
+                @RenderBody()
+            </main>
+
+            <footer class="smog-footer">
+                <p>@longName</p>
+                <p>Sensitive data is masked by default. All activity is recorded for audit.</p>
+            </footer>
+        </div>
+    </div>
+
+    @if (hasQuickActions)
+    {
+    <div class="usa-modal" id="quick-actions" aria-labelledby="quick-actions-heading" aria-describedby="quick-actions-desc">
+        <div class="usa-modal__content">
+            <div class="usa-modal__main">
+                <h2 class="usa-modal__heading" id="quick-actions-heading">Quick action</h2>
+                <p id="quick-actions-desc" class="usa-sr-only">Shortcuts to common tasks.</p>
+                <ul class="smog-quick-grid">
+                    @if (newPermitShortcut)
+                    {
+                        <li><a class="smog-quick" href="/Permits/Create"><strong>New permit application</strong><span>Start a surface mine or oil &amp; gas permit</span></a></li>
+                    }
+                    @if (newLicenseShortcut)
+                    {
+                        <li><a class="smog-quick" href="/Licenses/Create"><strong>New license application</strong><span>Register a mining operator</span></a></li>
+                    }
+                    @if (receiptShortcut)
+                    {
+                        <li><a class="smog-quick" href="/Financials#record-receipt"><strong>Record receipt</strong><span>Post a payment to the fiscal ledger</span></a></li>
+                    }
+                    @if (mapShortcut)
+                    {
+                        <li><a class="smog-quick" href="/Reports"><strong>Open GIS site map</strong><span>Geospatial view of permitted sites</span></a></li>
+                    }
+                    @if (dictionaryShortcut)
+                    {
+                        <li><a class="smog-quick" href="/Dictionary"><strong>Data dictionary</strong><span>What each field means</span></a></li>
+                    }
+                </ul>
+            </div>
+            <button type="button" class="usa-button usa-modal__close" aria-label="Close this window" data-close-modal>
+                <svg class="usa-icon" aria-hidden="true" focusable="false" role="img"><use href="/lib/uswds/img/sprite.svg#close"></use></svg>
+            </button>
+        </div>
+    </div>
+    }
+
+    <div class="usa-modal" id="session-timeout" aria-labelledby="session-timeout-heading" aria-describedby="session-timeout-desc" data-force-action>
+        <div class="usa-modal__content">
+            <div class="usa-modal__main">
+                <h2 class="usa-modal__heading" id="session-timeout-heading">Your session is about to end</h2>
+                <p id="session-timeout-desc">You’ll be signed out in <strong id="session-countdown" role="timer"></strong> due to inactivity.</p>
+                <p id="session-extend-error" class="text-error" role="alert" hidden>Could not extend your session. Try again.</p>
+                <div class="usa-modal__footer">
+                    <ul class="usa-button-group">
+                        <li class="usa-button-group__item"><button type="button" class="usa-button" id="session-extend">Stay signed in</button></li>
+                        <li class="usa-button-group__item"><button type="button" class="usa-button usa-button--unstyled padding-105 text-center" id="session-end">Sign out now</button></li>
+                    </ul>
+                    <button type="button" id="session-timeout-close" data-close-modal hidden>Close session warning</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <a href="#session-timeout" id="session-timeout-opener" aria-controls="session-timeout" data-open-modal hidden
+       data-remaining-ms="@SessionTiming.RemainingMilliseconds(Context)" data-warning-ms="@SessionTiming.WarningMilliseconds(Config)">Session timeout</a>
+
+    <script src="~/lib/htmx/htmx.min.js" asp-append-version="true"></script>
+    <script src="~/lib/uswds/js/uswds.min.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,55 @@
+@model PermitDetailViewModel
+@{
+    var id = Model.Permit.PermitId;
+}
+@if (Model.AnnualReports.Count == 0)
+{
+    <p>No annual reports have been received.</p>
+}
+else
+{
+    <div class="usa-table-container--scrollable" tabindex="0">
+        <table class="usa-table usa-table--borderless smog-table">
+            <caption>Annual production and reclamation reports</caption>
+            <thead>
+                <tr><th scope="col">Year</th><th scope="col">Received</th><th scope="col" class="text-right">Tons mined</th>
+                    <th scope="col" class="text-right">Mineral value</th><th scope="col" class="text-right">Acres disturbed</th>
+                    <th scope="col" class="text-right">Acres reclaimed</th><th scope="col">Status</th>
+                    @if (Model.CanDelete) { <th scope="col"><span class="usa-sr-only">Actions</span></th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.AnnualReports)
+                {
+                    <tr>
+                        <th scope="row">@r.ReportYear</th><td>@Fmt.Date(r.ReceivedDate)</td>
+                        <td class="text-right">@Fmt.Number(r.TonsMined, 0)</td><td class="text-right">@Fmt.Money(r.MineralValue)</td>
+                        <td class="text-right">@Fmt.Number(r.AcresDisturbed)</td><td class="text-right">@Fmt.Number(r.AcresReclaimed)</td>
+                        <td>@(r.ReportStatusCode == "COMPLETE" ? "Complete" : "Received")</td>
+                        @if (Model.CanDelete)
+                        {
+                            <td><partial name="_DeleteRecord" model='new DeleteRecordModel("ANNUAL_REPORT", r.AnnualReportId, $"the {r.ReportYear} annual report", $"/Permits/Details/{id}?tab=reports", $"/Permits/Details/{id}?tab=reports", Compact: true)' /></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@* Recording a year already on file changes it (update); a new year creates one (insert). *@
+@if (Model.CanInsert || Model.CanUpdate)
+{
+    <details class="smog-disclosure">
+        <summary>Record an annual report</summary>
+        <form hx-post="/Permits/AddAnnualReport/@id" hx-target="#permit-tabs" hx-swap="outerHTML" method="post" action="/Permits/AddAnnualReport/@id" asp-antiforgery="true" class="usa-form smog-form-grid">
+            <partial name="_Field" model='new FieldModel(ViewData, "ReportYear", "Report year", DateTime.Today.Year - 1, "number", Required: true, Width: "small")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "ReceivedDate", "Date received", DateTime.Today, "date")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "TonsMined", "Tons mined", null, "number", Step: "0.01")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "MineralValue", "Estimated mineral value ($)", null, "number", Step: "0.01")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "AcresDisturbed", "Acres disturbed", null, "number", Step: "0.01")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "AcresReclaimed", "Acres reclaimed", null, "number", Step: "0.01")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "Complete", "Report is complete", false, "checkbox")' />
+            <div class="smog-form-grid__full"><button class="usa-button smog-button--primary" type="submit">Save annual report</button></div>
+        </form>
+    </details>
+}

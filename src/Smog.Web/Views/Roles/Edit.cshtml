@@ -1,0 +1,121 @@
+@model RoleEditModel
+@{
+    var isNew = Model.RoleId is null;
+    ViewData["Title"] = isNew ? "New role" : $"Role: {Model.RoleName}";
+    var counties = (IReadOnlyList<County>)ViewData["Counties"]!;
+    var countyError = ViewData.ModelState[nameof(Model.CountyIds)]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var catalog = (IReadOnlyList<PermissionInfo>)ViewData["Catalog"]!;
+    var modules = PermissionCatalog.RecordModules(catalog);
+    var moduleCodes = modules.SelectMany(m => m.Actions.Prepend(m.Screen)).Select(p => p.PermissionCode).ToHashSet();
+    var held = Model.PermissionCodes.ToHashSet();
+    var groupHints = new Dictionary<string, string>
+    {
+        ["RECORD"] = "Select Read records and the module’s Read option before granting Create, Update, or Delete.",
+        ["SCREEN"] = "Each selected screen appears in the side menu. Reports also requires Read records.",
+        ["ACTION"] = "Sensitive actions, granted separately.",
+    };
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header"><h1>@ViewData["Title"]</h1></div>
+    @if (!isNew)
+    {
+        <p>@Model.UserCount user(s) hold this role. Changing its permissions or counties signs them out.</p>
+    }
+    <form method="post" asp-action="Edit" class="usa-form usa-form--large" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" name="RoleId" value="@Model.RoleId" />
+        <partial name="_Field" model='new FieldModel(ViewData, "RoleName", "Role name", Model.RoleName, Required: true, AutoComplete: "off")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "RoleCode", "Role code", Model.RoleCode, Required: true, AutoComplete: "off",
+                 Hint: "Short identifier, e.g. STAFF_WEST. Letters, digits and underscores.")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "RoleDescription", "Description", Model.RoleDescription, "textarea")' />
+
+        @foreach (var group in catalog.Where(p => !moduleCodes.Contains(p.PermissionCode)).GroupBy(p => p.CategoryCode))
+        {
+            var hintId = $"group-{group.Key.ToLowerInvariant()}-hint";
+            <fieldset class="usa-fieldset margin-top-3 smog-cat smog-cat--@group.Key.ToLowerInvariant()" aria-describedby="@hintId">
+                <legend class="usa-legend usa-legend--large"><span class="smog-cat__swatch" aria-hidden="true"></span>@PermissionCatalog.CategoryNames.GetValueOrDefault(group.Key, group.Key)</legend>
+                <span class="usa-hint" id="@hintId">@groupHints.GetValueOrDefault(group.Key, "")</span>
+                <div class="smog-permission-list">
+                    @foreach (var p in group)
+                    {
+                        <div class="usa-checkbox">
+                            <input class="usa-checkbox__input usa-checkbox__input--tile" id="perm-@p.PermissionCode" type="checkbox" name="PermissionCodes"
+                                   value="@p.PermissionCode" checked="@held.Contains(p.PermissionCode)" />
+                            <label class="usa-checkbox__label" for="perm-@p.PermissionCode">@p.PermissionName
+                                <span class="usa-checkbox__label-description">@p.PermissionDescription</span></label>
+                        </div>
+                    }
+                </div>
+                @if (group.Key == "RECORD" && modules.Count > 0)
+                {
+                    <div class="smog-role-modules">
+                        @foreach (var module in modules)
+                        {
+                            <fieldset class="usa-fieldset smog-role-module">
+                                <legend class="usa-legend">@module.Screen.PermissionName</legend>
+                                @foreach (var p in module.Actions.Prepend(module.Screen))
+                                {
+                                    <div class="usa-checkbox">
+                                        <input class="usa-checkbox__input" id="perm-@p.PermissionCode" type="checkbox" name="PermissionCodes"
+                                               value="@p.PermissionCode" checked="@held.Contains(p.PermissionCode)" />
+                                        <label class="usa-checkbox__label" for="perm-@p.PermissionCode">
+                                            @PermissionCatalog.RecordActionLabel(p.PermissionCode)<span class="usa-sr-only"> in @module.Screen.PermissionName</span>
+                                        </label>
+                                    </div>
+                                }
+                            </fieldset>
+                        }
+                    </div>
+                }
+            </fieldset>
+        }
+
+        <fieldset class="usa-fieldset margin-top-3" aria-describedby="jurisdiction-hint">
+            <legend class="usa-legend usa-legend--large">Jurisdiction</legend>
+            <span class="usa-hint" id="jurisdiction-hint">Which counties' permits, bonds, violations, reports and receipts this role sees. Licenses are not tied to a county.</span>
+            <div class="usa-radio">
+                <input class="usa-radio__input" id="scope-all" type="radio" name="SeesAllCounties" value="true" checked="@Model.SeesAllCounties" />
+                <label class="usa-radio__label" for="scope-all">All counties</label>
+            </div>
+            <div class="usa-radio">
+                <input class="usa-radio__input" id="scope-list" type="radio" name="SeesAllCounties" value="false" checked="@(!Model.SeesAllCounties)" />
+                <label class="usa-radio__label" for="scope-list">Only these counties:</label>
+            </div>
+            <div class="usa-form-group @(countyError is null ? "" : "usa-form-group--error")">
+                @if (countyError is not null)
+                {
+                    <span class="usa-error-message" id="counties-error" role="alert">@countyError</span>
+                }
+                <div class="smog-checkbox-grid" role="group" aria-label="Counties in this role's jurisdiction" aria-describedby="@(countyError is null ? null : "counties-error")">
+                    @foreach (var c in counties)
+                    {
+                        <div class="usa-checkbox">
+                            <input class="usa-checkbox__input" id="county-@c.CountyId" type="checkbox" name="CountyIds" value="@c.CountyId" checked="@Model.CountyIds.Contains(c.CountyId)" />
+                            <label class="usa-checkbox__label" for="county-@c.CountyId">@c.CountyName</label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </fieldset>
+
+        <button type="submit" class="usa-button smog-button--primary">Save role</button>
+        <a class="usa-button usa-button--outline" href="/Roles">Cancel</a>
+    </form>
+
+    @if (!isNew)
+    {
+        <section class="smog-card margin-top-4" aria-labelledby="delete-role-heading">
+            <h2 id="delete-role-heading" class="smog-card__heading">Delete this role</h2>
+            @if (Model.UserCount > 0)
+            {
+                <p>@Model.UserCount user(s) still hold this role. Give them another role on the Users screen before deleting it.</p>
+            }
+            else
+            {
+                <form method="post" action="/Roles/Delete/@Model.RoleId" asp-antiforgery="true">
+                    <button type="submit" class="usa-button usa-button--secondary">Delete role @Model.RoleName</button>
+                </form>
+            }
+        </section>
+    }
+</div>

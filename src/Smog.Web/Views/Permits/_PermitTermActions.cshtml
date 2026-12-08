@@ -1,0 +1,37 @@
+@model PermitDetail
+@{
+    var today = Fmt.ToEastern(DateTime.UtcNow).Date;
+    var expired = Model.TermEnd < today;
+    var canEnd = expired ? !Model.HasPendingRenewal : Model.EffectiveDate is null || Model.EffectiveDate <= today;
+    var canExtend = Model.HasPendingRenewal && Model.TermEnd is not null;
+}
+@if (canEnd || canExtend)
+{
+    <details class="smog-disclosure margin-bottom-4">
+        <summary>Permit term actions</summary>
+        <div class="smog-workflow-actions">
+            @if (canExtend)
+            {
+                <section aria-labelledby="extend-term-heading">
+                    <h3 class="smog-card__heading" id="extend-term-heading">Extend during renewal</h3>
+                    <form asp-action="ManageTerm" asp-route-id="@Model.PermitId" method="post" class="usa-form">
+                        <input type="hidden" name="Action" value="EXTEND" />
+                        <label class="usa-label" for="ExtensionEndDate">Extend through</label>
+                        <input id="ExtensionEndDate" name="ExtensionEndDate" class="usa-input" type="date" required />
+                        <button type="submit" class="usa-button usa-button--outline">Extend term</button>
+                    </form>
+                </section>
+            }
+            @if (canEnd)
+            {
+                <section aria-labelledby="end-term-heading">
+                    <h3 class="smog-card__heading" id="end-term-heading">End permit term</h3>
+                    <form asp-action="ManageTerm" asp-route-id="@Model.PermitId" method="post" class="usa-form">
+                        <input type="hidden" name="Action" value="@(expired ? "EXPIRE" : "TERMINATE")" />
+                        <button type="submit" class="usa-button usa-button--outline">@(expired ? "Mark expired" : "Terminate permit")</button>
+                    </form>
+                </section>
+            }
+        </div>
+    </details>
+}

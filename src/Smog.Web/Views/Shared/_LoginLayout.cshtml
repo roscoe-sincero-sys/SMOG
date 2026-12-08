@@ -1,0 +1,57 @@
+@{
+    var envLabel = Config["Branding:EnvironmentLabel"];
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | @Config["Branding:ShortName"]</title>
+    <link rel="stylesheet" href="~/lib/uswds/css/uswds.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/lib/uswds/js/uswds-init.min.js"></script>
+</head>
+<body class="smog-login-body">
+    @* Decorative 3D backdrop: a stepped stone quarry (surface mine), drawn and animated in code by js/quarry-scene.js.
+       The text alternative is the caption below; the canvas itself is hidden from assistive technology. *@
+    <div class="smog-quarry" aria-hidden="true"><canvas id="quarry-scene"></canvas></div>
+    <a class="usa-skipnav" href="#main-content">Skip to main content</a>
+    <section class="smog-banner" aria-label="Official portal banner">
+        <p class="smog-banner__agency">
+            <span class="smog-banner__dot" aria-hidden="true"></span>
+            <strong>@Config["Branding:AgencyBanner"]</strong>
+            <span class="smog-banner__program">@Config["Branding:ProgramName"]</span>
+        </p>
+        @if (!string.IsNullOrEmpty(envLabel))
+        {
+            <p class="smog-banner__env">Environment: <strong>@envLabel</strong></p>
+        }
+    </section>
+    <main id="main-content" class="smog-login" tabindex="-1">
+        <div class="smog-login__card">
+            <p class="smog-brand smog-brand--login">
+                <svg class="usa-icon smog-brand__icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#verified_user"></use></svg>
+                <span>
+                    <span class="smog-brand__short">@Config["Branding:ShortName"]</span>
+                    <span class="smog-brand__long">@Config["Branding:LongName"]</span>
+                </span>
+            </p>
+            @RenderBody()
+        </div>
+        <p class="smog-login__notice">
+            This system contains confidential information, including personally identifiable information. Use is restricted to authorized
+            users and is monitored and recorded. Unauthorized use may be subject to criminal and civil penalties.
+        </p>
+    </main>
+    <div class="smog-quarry__caption" id="quarry-caption" hidden>
+        <p class="smog-quarry__text">
+            <strong>Surface mining:</strong> a stepped stone quarry. Rock is blasted from benches cut into the pit walls, loaded by an
+            excavator into haul trucks and crushed into stockpiles. Computer-generated scene.
+        </p>
+        <button type="button" class="smog-quarry__toggle" id="quarry-toggle"><span data-label>Pause animation</span></button>
+    </div>
+    <script src="~/lib/uswds/js/uswds.min.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/quarry-scene.js" asp-append-version="true" defer></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+@model DatabaseNotificationInbox
+@{
+    ViewData["Title"] = "System alerts";
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header"><h1>System alerts</h1></div>
+    @if (Model is null)
+    {
+        <p>System alerts are temporarily unavailable.</p>
+    }
+    else
+    {
+        var notifications = Model.Notifications;
+        var pageCount = (notifications.TotalCount - 1) / notifications.PageSize + 1;
+        if (!Model.IsConfigured)
+        {
+            <p>The database signature has not been configured for this version of SMOG.</p>
+        }
+        else if (Model.HasChanged && !Model.HasBaseline)
+        {
+            <p>The configured signature was not found in this database's history.</p>
+        }
+
+        if (notifications.Items.Count == 0)
+        {
+            <p>No system alerts received.</p>
+        }
+        else
+        {
+            <ul class="smog-database-notifications" role="list" data-notification-history-read-through="@Model.ReadThroughId">
+                @foreach (var notification in notifications.Items)
+                {
+                    <partial name="_DatabaseNotificationItem" model="notification" />
+                }
+            </ul>
+        }
+
+        if (pageCount > 1)
+        {
+            <nav class="usa-pagination" aria-label="System alert pages">
+                <ul class="usa-pagination__list">
+                    @if (notifications.PageNumber > 1)
+                    {
+                        <li class="usa-pagination__item"><a class="usa-pagination__link" asp-action="Index" asp-route-pageNumber="@(notifications.PageNumber - 1)">Previous page</a></li>
+                    }
+                    <li class="usa-pagination__item" aria-current="page">Page @notifications.PageNumber of @pageCount</li>
+                    @if (notifications.PageNumber < pageCount)
+                    {
+                        <li class="usa-pagination__item"><a class="usa-pagination__link" asp-action="Index" asp-route-pageNumber="@(notifications.PageNumber + 1)">Next page</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</div>

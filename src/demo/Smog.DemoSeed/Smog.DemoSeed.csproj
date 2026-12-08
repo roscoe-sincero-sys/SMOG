@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Builds the SMOG demonstration database: see ../README.md. Development and demo use only. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Smog.DemoSeed</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The web project's own password hashing and SSN encryption, so seeded data is exactly what the application writes. -->
+    <ProjectReference Include="..\..\Smog.Web\Smog.Web.csproj" />
+  </ItemGroup>
+
+</Project>

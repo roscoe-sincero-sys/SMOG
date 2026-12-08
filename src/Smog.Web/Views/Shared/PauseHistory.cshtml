@@ -1,0 +1,59 @@
+@model PauseHistoryModel
+@{
+    ViewData["Title"] = "Pause and restart history";
+}
+<div class="smog-page">
+    <a class="smog-back" href="@Model.BackUrl">
+        <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#arrow_back"></use></svg>Back to application
+    </a>
+    <div class="smog-page__header">
+        <div>
+            <h1>Pause and restart history</h1>
+            <p class="smog-page__subtitle">@Model.RecordName · @Model.RecordNumber</p>
+        </div>
+    </div>
+    @if (Model.Timing.Pauses.Count == 0)
+    {
+        <p>No pauses have been recorded for this application.</p>
+    }
+    else
+    {
+        <p>Total paused days <strong>@Model.Timing.Pauses.Sum(p => p.Days)</strong></p>
+        <table class="usa-table usa-table--stacked smog-table">
+            <caption>Pause periods</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Paused</th>
+                    <th scope="col">Pause reason</th>
+                    <th scope="col">Restart or closure</th>
+                    <th scope="col">Days paused</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pause in Model.Timing.Pauses.Reverse())
+                {
+                    <tr>
+                        <th scope="row" data-label="Paused">
+                            @Fmt.UtcAsLocal(pause.Start.OccurredUtc)
+                            <div class="smog-timeline__meta">@(pause.Start.ActorName ?? "System")</div>
+                        </th>
+                        <td class="smog-workflow-note" data-label="Pause reason">@pause.Start.Comment</td>
+                        <td data-label="Restart or closure">
+                            @if (pause.End is WorkflowEvent end)
+                            {
+                                <div>@end.ActionLabel</div>
+                                <div>@Fmt.UtcAsLocal(end.OccurredUtc)</div>
+                                <div class="smog-timeline__meta">@(end.ActorName ?? "System")</div>
+                            }
+                            else
+                            {
+                                <span>Still paused</span>
+                            }
+                        </td>
+                        <td data-label="Days paused">@pause.Days</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

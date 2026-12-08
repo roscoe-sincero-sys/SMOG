@@ -1,0 +1,20 @@
+
+Requirements for Surface Mining, Oil, and Gas (SMOG) 
+
+1. ASP.NET Core 9 application that follows model-view-controller(MVC) pattern.  Serves an Angular client for data-heavy screens, and uses htmx with server-rendered Razor views wherever that takes less code. C#.
+
+2. USWDS styling and WCAG 2.2 AA accessibility compliance
+
+3. SQL Server 2022.
+
+4. Stored procedures.  Dapper.
+
+5. Row-level security.
+
+6. Basic user id/password with 6-character alphanumeric OTP login.
+
+7. Logs user interactions that can be used to audit unusual user activity or track user activity in case of breech.
+
+8. In the wireframe, "transactions" were used alot.  users reported back that they want "transactions" removed.
+
+

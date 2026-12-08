@@ -1,0 +1,60 @@
+@model IReadOnlyList<DictionaryColumn>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Data Dictionary";
+    var tables = Model.GroupBy(c => c.TableName).OrderBy(g => g.Key).ToList();
+    var keys = new[] { new SelectListItem("All columns", ""), new SelectListItem("Primary keys", "pk"), new SelectListItem("Foreign keys", "fk") };
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Data Dictionary &amp; Schema Explorer</h1>
+        </div>
+    </div>
+    <form class="smog-filters smog-filters--list" method="get" action="/Dictionary" role="search" aria-label="Find tables and columns">
+        <div class="smog-filter-fields">
+            <partial name="_Field" model='new FieldModel(ViewData, "q", "Search the data dictionary", ViewData["Query"], "search", Hint: "Table name, column name or description", Prefix: "dictionary-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "key", "Column keys", ViewData["Key"], "select", Options: keys, Prefix: "dictionary-")' />
+        </div>
+        <div class="smog-filter-actions">
+            <button class="usa-button smog-button--primary" type="submit">Apply filters</button>
+            <a class="usa-button usa-button--outline" href="/Dictionary">Clear filters</a>
+        </div>
+    </form>
+    @if (tables.Count == 0) { <p class="smog-filter-results">No tables or columns match.</p> }
+    else if (tables.Count > 1)
+    {
+    <nav aria-label="Tables" class="smog-card">
+        <h2 class="smog-card__heading">Tables (@tables.Count)</h2>
+        <ul class="smog-chip-list">
+            @foreach (var t in tables) { <li><a href="#table-@t.Key">@t.Key</a></li> }
+        </ul>
+    </nav>
+    }
+    @foreach (var t in tables)
+    {
+        var first = t.First();
+        <section class="smog-card margin-top-3" aria-labelledby="table-@t.Key">
+            <h2 id="table-@t.Key" class="smog-card__heading smog-mono">@first.SchemaName.@t.Key</h2>
+            <p>@first.TableDescription</p>
+            <div class="usa-table-container--scrollable" tabindex="0">
+                <table class="usa-table usa-table--borderless usa-table--compact smog-table">
+                    <caption class="usa-sr-only">Columns of @first.SchemaName.@t.Key</caption>
+                    <thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Null</th><th scope="col">Key</th><th scope="col">Description</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in t.OrderBy(c => c.ColumnOrdinal))
+                        {
+                            <tr>
+                                <th scope="row" class="smog-mono">@c.ColumnName</th>
+                                <td class="smog-mono">@c.DataType</td>
+                                <td>@(c.IsNullable ? "yes" : "no")</td>
+                                <td>@(c.IsPrimaryKey ? "PK" : c.ReferencesTable is null ? "" : $"FK → {c.ReferencesTable}")</td>
+                                <td>@c.ColumnDescription</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>

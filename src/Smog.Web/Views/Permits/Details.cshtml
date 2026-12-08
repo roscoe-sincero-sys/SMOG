@@ -1,0 +1,90 @@
+@model PermitDetailViewModel
+@{
+    var p = Model.Permit;
+    ViewData["Title"] = p.CommonName;
+    var next = Model.NextStep;
+    var canAdvance = next is not null && !p.IsPaused && Model.CanUpdate && (!next.RequiresApprover || Model.CanApprove);
+    var today = Fmt.ToEastern(DateTime.UtcNow).Date;
+    var lapsed = p.StatusCode == "ISS" && p.TermEnd < today;
+    var extended = p.StatusCode == "ISS" && p.ActualEndDate > p.ExpirationDate && !lapsed;
+}
+<div class="smog-page">
+    <a class="smog-back" href="/Permits">
+        <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#arrow_back"></use></svg>Back to the permit list
+    </a>
+
+    <partial name="_Stepper" model='new StepperModel { Steps = Model.Steps, CurrentSortOrder = Model.CurrentStepOrder, Label = "Permit workflow progress" }' />
+
+    <div class="smog-record-header">
+        <div>
+            <h1 class="smog-record-title">@p.CommonName</h1>
+            <p class="smog-record-meta">
+                <partial name="_StatusTag" model='p.IsPaused ? ("PAUSED", "Paused") : lapsed ? ("WARN", "Past expiration") : extended ? ("EXTENDED", "Extended") : (p.StatusCode, p.StatusName)' />
+                <span class="smog-mono">Permit @p.DisplayNumber</span>
+                <span>@p.PermitTypeName · @p.CountyName</span>
+                <span>@ApplicationTypes.Name(p.ApplicationTypeCode) application</span>
+            </p>
+        </div>
+        <div class="smog-actions">
+            @if (Model.CanUpdate)
+            {
+                <a class="usa-button usa-button--outline" href="/Permits/Edit/@p.PermitId">
+                    <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#edit"></use></svg>Edit
+                </a>
+            }
+            @if (Model.CanDelete)
+            {
+                <partial name="_DeleteRecord" model='new DeleteRecordModel("PERMIT", p.PermitId, $"permit {p.DisplayNumber}", $"/Permits/Details/{p.PermitId}", "/Permits")' />
+            }
+            @if (canAdvance)
+            {
+                <form method="post" action="/Permits/Advance/@p.PermitId" asp-antiforgery="true" hx-post="/Permits/Advance/@p.PermitId" class="smog-advance">
+                    <input type="hidden" name="expectedStatusCode" value="@p.StatusCode" />
+                    <label class="usa-sr-only" for="advance-comment">Comment for the workflow history (optional)</label>
+                    <input class="usa-input smog-advance__comment" id="advance-comment" name="comment" maxlength="1000" placeholder="Comment (optional)" />
+                    <button type="submit" class="usa-button @(next!.RequiresApprover ? "smog-button--gold" : "smog-button--primary")">
+                        @(next.StatusCode == "FYID" && p.SourcePermitId is not null ? "Confirm permit number" : PermitDetailViewModel.ActionLabel(next.StatusCode))
+                    </button>
+                </form>
+            }
+            else if (!p.IsPaused && next is not null && next.RequiresApprover && Model.CanUpdate)
+            {
+                <p class="smog-note">Next step: <strong>@next.StatusName</strong>. This is an MDE decision for an approver.</p>
+            }
+            else if (p.StatusCode == "ISS" && !lapsed)
+            {
+                <p class="smog-note smog-note--success">Permit is active and issued.</p>
+            }
+        </div>
+    </div>
+
+    <nav class="smog-section-links" aria-label="Related permit records">
+        <a asp-action="TermHistory" asp-route-id="@p.PermitId">Permit history</a>
+        @if (p.PendingApplicationId is int pending)
+        {
+            <a asp-action="Details" asp-route-id="@pending">View pending application</a>
+        }
+        else if (p.CanStartFollowUp && Model.CanInsert)
+        {
+            <a asp-action="FollowUp" asp-route-licenseeId="@p.LicenseId" asp-route-sourceId="@p.PermitId">Start a follow-up application</a>
+        }
+        @if (p.SourcePermitId is int source)
+        {
+            <a asp-action="Details" asp-route-id="@source">Previous permit term</a>
+        }
+        @if (p.ReplacedByPermitId is int replacement)
+        {
+            <a asp-action="Details" asp-route-id="@replacement">Successor permit term</a>
+        }
+    </nav>
+    @if (p.TransferConsentConfirmed)
+    {
+        <p>The previous licensee agreed to the transfer.</p>
+    }
+    <partial name="_WorkflowPanel" model='new WorkflowPanelModel("Permits", p.PermitId, p.StatusCode, p.IsPaused, Model.CanUpdate, Model.CanApprove, Model.Timing, ApplicationTypes.HasTurnaround(p.ApplicationTypeCode))' />
+    @if (Model.CanUpdate && p.StatusCode == "ISS" && p.ReplacedByPermitId is null)
+    {
+        <partial name="_PermitTermActions" model="p" />
+    }
+    <partial name="_TabPanel" model="Model" />
+</div>

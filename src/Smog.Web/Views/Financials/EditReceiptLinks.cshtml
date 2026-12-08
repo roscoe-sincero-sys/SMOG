@@ -1,0 +1,27 @@
+@model EditReceiptLinksForm
+@{
+    var receipt = Model.Receipt!;
+    ViewData["Title"] = "Edit receipt links";
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header">
+        <div>
+            <h1>Edit receipt links</h1>
+            <p class="smog-page__subtitle">Receipt @receipt.ReceiptNumber</p>
+        </div>
+    </div>
+
+    <p>@ReceiptTypes.Name(receipt.ReceiptTypeCode) · @Fmt.Money(receipt.Amount) · Received @Fmt.Date(receipt.ReceivedDate)</p>
+    <form method="post" asp-action="EditReceiptLinks" asp-route-id="@receipt.FeeReceiptId" class="usa-form usa-form--large" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error usa-alert--slim smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" asp-for="OriginalPermitId" />
+        <input type="hidden" asp-for="OriginalLicenseId" />
+        <partial name="_ReceiptRecordPicker" model='new ReceiptRecordPickerModel("permit", Model.PermitId, Model.PermitLabel)' />
+        <partial name="_ReceiptRecordPicker" model='new ReceiptRecordPickerModel("license", Model.LicenseId, Model.LicenseLabel)' />
+        <button type="submit" class="usa-button smog-button--primary">Save links</button>
+        <a class="usa-button usa-button--outline" asp-action="Index" asp-route-receiptQuery="@receipt.ReceiptNumber" asp-fragment="ledger-heading">Cancel</a>
+    </form>
+</div>
+@section Scripts {
+    <script src="~/js/receipt-record-picker.js" asp-append-version="true"></script>
+}

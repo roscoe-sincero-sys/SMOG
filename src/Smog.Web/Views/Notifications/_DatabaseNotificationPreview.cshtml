@@ -1,0 +1,23 @@
+@model DatabaseNotificationInbox
+@if (Model is null)
+{
+    <p>System alerts are temporarily unavailable.</p>
+}
+else
+{
+    <div data-database-warning="@(Model.ShowWarning ? "true" : "false")" data-notification-read-through="@Model.ReadThroughId">
+        @if (Model.Notifications.Items.Count > 0)
+        {
+            <ul class="smog-database-notifications" role="list">
+                @foreach (var notification in Model.Notifications.Items)
+                {
+                    <partial name="_DatabaseNotificationItem" model="notification" />
+                }
+            </ul>
+        }
+        else
+        {
+            <p>No system alerts received.</p>
+        }
+    </div>
+}

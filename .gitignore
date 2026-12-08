@@ -1,0 +1,14 @@
+# Source requirements are kept out of the repository
+requirements/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Python bytecode (tutorial build scripts)
+__pycache__/
+*.pyc
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vs/

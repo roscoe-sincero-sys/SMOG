@@ -1,0 +1,560 @@
+1
+00:00:00,800 --> 00:00:04,450
+Welcome to SMOG, the Surface Mining, Oil and
+Gas System.
+
+2
+00:00:04,450 --> 00:00:08,621
+This tutorial walks through the work of the
+mining program, from
+
+3
+00:00:08,621 --> 00:00:13,184
+resetting a password and entering records to
+the administration tools.
+
+4
+00:00:16,150 --> 00:00:17,973
+This is the sign-in screen.
+
+5
+00:00:17,973 --> 00:00:22,090
+Behind the form, an animated quarry shows
+what surface mining
+
+6
+00:00:22,090 --> 00:00:25,870
+looks like: benches cut into the pit walls,
+an excavator
+
+7
+00:00:25,870 --> 00:00:29,380
+loading haul trucks, and a plant crushing
+the stone.
+
+8
+00:00:29,380 --> 00:00:34,510
+We'll work as Steven Mackay, an
+administrator, so every module is available.
+
+9
+00:00:35,117 --> 00:00:37,464
+Let's start with a forgotten password.
+
+10
+00:00:37,464 --> 00:00:42,221
+On the sign-in screen, select Forgot your
+password, and enter your user name.
+
+11
+00:00:42,672 --> 00:00:46,559
+SMOG e-mails a one-time reset code to the
+address on file.
+
+12
+00:00:46,559 --> 00:00:50,848
+For security, the message is the same
+whether or not the account
+
+13
+00:00:50,848 --> 00:00:54,936
+exists, so no one can use this screen to
+discover user names.
+
+14
+00:00:55,397 --> 00:00:57,703
+Enter the reset code from the e-mail.
+
+15
+00:00:57,703 --> 00:01:01,256
+Then choose a new password of at least
+twelve characters.
+
+16
+00:01:01,256 --> 00:01:03,251
+It can't contain your user name.
+
+17
+00:01:03,251 --> 00:01:05,309
+Type it a second time to confirm.
+
+18
+00:01:07,640 --> 00:01:10,804
+The password is changed, and SMOG e-mails a
+notice
+
+19
+00:01:10,804 --> 00:01:13,145
+so you'd know if someone else did it.
+
+20
+00:01:13,145 --> 00:01:15,296
+Now sign in with the new password.
+
+21
+00:01:21,836 --> 00:01:23,899
+Signing in takes two steps.
+
+22
+00:01:23,899 --> 00:01:28,255
+After the password, SMOG e-mails a one-time
+sign-in code.
+
+23
+00:01:28,255 --> 00:01:30,548
+Enter it to finish signing in.
+
+24
+00:01:30,999 --> 00:01:33,167
+This is the executive dashboard.
+
+25
+00:01:33,167 --> 00:01:37,233
+It shows the key figures, the permit and
+license application
+
+26
+00:01:37,233 --> 00:01:41,773
+queues, and items that need attention, such
+as past-due violations.
+
+27
+00:01:41,773 --> 00:01:44,415
+The menu on the left opens each module.
+
+28
+00:01:44,874 --> 00:01:47,538
+First, a new mining operator license.
+
+29
+00:01:47,538 --> 00:01:51,138
+Open Licenses, and choose New license
+application.
+
+30
+00:01:51,597 --> 00:01:53,130
+Enter the company name.
+
+31
+00:01:53,130 --> 00:01:55,864
+A company gives its federal employer I D.
+
+32
+00:01:55,864 --> 00:01:59,065
+A sole proprietor gives a Social Security
+number
+
+33
+00:01:59,065 --> 00:02:02,133
+instead, which SMOG encrypts and keeps
+masked.
+
+34
+00:02:02,597 --> 00:02:04,050
+Create the application.
+
+35
+00:02:04,050 --> 00:02:08,916
+SMOG assigns a control number, and the
+license starts at the Submission step.
+
+36
+00:02:08,916 --> 00:02:12,581
+The step bar at the top shows where it is in
+the workflow.
+
+37
+00:02:13,034 --> 00:02:18,012
+To move it forward, add an optional comment
+and advance it to the next step.
+
+38
+00:02:18,012 --> 00:02:21,746
+Every move is recorded in the license's
+workflow history.
+
+39
+00:02:22,199 --> 00:02:24,649
+Next, a permit for one mine site.
+
+40
+00:02:24,649 --> 00:02:27,767
+Open Permits, then New permit application.
+
+41
+00:02:28,228 --> 00:02:30,545
+Name the site, and enter the date the
+
+42
+00:02:30,545 --> 00:02:33,802
+application arrived, the permit type and the
+county.
+
+43
+00:02:33,802 --> 00:02:37,372
+Link it to the operator's license, and
+assign a reviewer.
+
+44
+00:02:38,919 --> 00:02:42,135
+Add the site details: the N P D E S number,
+the
+
+45
+00:02:42,135 --> 00:02:46,925
+permitted acreage, the bond rate per acre,
+and the site's coordinates.
+
+46
+00:02:46,925 --> 00:02:49,047
+This quarry will need blasting.
+
+47
+00:02:52,197 --> 00:02:54,229
+Create the permit application.
+
+48
+00:02:54,229 --> 00:02:58,291
+The permit number comes later, at the FY ID
+Generation step.
+
+49
+00:02:58,291 --> 00:03:03,573
+Bond verification compares the bond this
+site needs with the coverage on file.
+
+50
+00:03:04,030 --> 00:03:05,426
+Now the financials.
+
+51
+00:03:05,426 --> 00:03:07,335
+Open Financials and Bonds.
+
+52
+00:03:07,335 --> 00:03:10,200
+The bond register lists every bond with
+
+53
+00:03:10,200 --> 00:03:13,873
+its status, coverage and any replacement
+deadline.
+
+54
+00:03:13,873 --> 00:03:16,150
+Below it is the receipt ledger.
+
+55
+00:03:16,609 --> 00:03:20,652
+To record the permit application fee, choose
+Record a receipt.
+
+56
+00:03:20,652 --> 00:03:23,521
+Pick the receipt type, and enter the amount.
+
+57
+00:03:23,986 --> 00:03:26,411
+Link the receipt to the permit.
+
+58
+00:03:26,411 --> 00:03:31,498
+Find permit searches by permit number, site
+name or NPDES number.
+
+59
+00:03:33,774 --> 00:03:35,678
+Post the receipt to the ledger.
+
+60
+00:03:35,678 --> 00:03:38,563
+It's added with a receipt number, linked to
+the
+
+61
+00:03:38,563 --> 00:03:41,694
+permit, and counted in this fiscal year's
+receipts.
+
+62
+00:03:42,157 --> 00:03:44,189
+Next, a notice of violation.
+
+63
+00:03:44,189 --> 00:03:48,469
+Open Compliance and Enforcement, and choose
+Issue a notice.
+
+64
+00:03:48,928 --> 00:03:51,953
+Find the permit, and describe the violation.
+
+65
+00:03:51,953 --> 00:03:55,528
+Then set the penalty and the date compliance
+is due.
+
+66
+00:04:03,361 --> 00:04:04,460
+Issue the notice.
+
+67
+00:04:04,460 --> 00:04:06,011
+SMOG numbers it for you.
+
+68
+00:04:06,011 --> 00:04:09,373
+Open notices are tracked until an inspector
+verifies
+
+69
+00:04:09,373 --> 00:04:13,057
+compliance, and past-due notices appear on
+the dashboard.
+
+70
+00:04:13,510 --> 00:04:15,784
+Review times are measured in days.
+
+71
+00:04:15,784 --> 00:04:20,533
+When an application is waiting on the
+applicant, staff pause the clock.
+
+72
+00:04:20,533 --> 00:04:23,542
+Open the permit, and expand Workflow
+actions.
+
+73
+00:04:24,005 --> 00:04:26,618
+Enter the reason, and pause the workflow.
+
+74
+00:04:26,618 --> 00:04:29,678
+The application shows as Paused, and paused
+days
+
+75
+00:04:29,678 --> 00:04:31,973
+are left out of its turnaround time.
+
+76
+00:04:32,654 --> 00:04:35,854
+When the applicant responds, restart the
+workflow.
+
+77
+00:04:35,854 --> 00:04:38,222
+The clock picks up where it left off.
+
+78
+00:04:38,688 --> 00:04:43,230
+Pause and restart history lists every pause:
+who paused it,
+
+79
+00:04:43,230 --> 00:04:47,232
+why, when it restarted, and how many days it
+lasted.
+
+80
+00:04:47,691 --> 00:04:51,235
+Back on the permit, the application is
+complete, so we'll advance
+
+81
+00:04:51,235 --> 00:04:53,907
+it to Staff Review with a comment for the
+record.
+
+82
+00:04:55,621 --> 00:04:58,983
+The Workflow history tab shows every step,
+pause
+
+83
+00:04:58,983 --> 00:05:01,645
+and restart, with who did it and when.
+
+84
+00:05:02,105 --> 00:05:06,569
+Permits are renewed every five years, and
+each renewal is a new term.
+
+85
+00:05:06,569 --> 00:05:09,545
+Let's find a site that has been renewed
+twice.
+
+86
+00:05:10,006 --> 00:05:14,662
+Permit history shows every term of the site
+together: the active renewal,
+
+87
+00:05:14,662 --> 00:05:19,126
+and the earlier terms it superseded, each
+with its dates and licensee.
+
+88
+00:05:19,591 --> 00:05:21,640
+Now the administration tools.
+
+89
+00:05:21,640 --> 00:05:23,900
+Roles decide what people can do.
+
+90
+00:05:23,900 --> 00:05:27,432
+The role matrix shows each role at a glance:
+read,
+
+91
+00:05:27,432 --> 00:05:31,741
+create, update and delete in each module,
+plus special rights
+
+92
+00:05:31,741 --> 00:05:35,767
+such as approving, and revealing Social
+Security numbers.
+
+93
+00:05:36,230 --> 00:05:40,366
+Let's create a role for field inspectors in
+Western Maryland.
+
+94
+00:05:40,366 --> 00:05:43,622
+Give it a name, a short code, and a
+description.
+
+95
+00:05:48,295 --> 00:05:49,889
+Choose its permissions.
+
+96
+00:05:49,889 --> 00:05:55,159
+These inspectors can read records, and
+create and update compliance records.
+
+97
+00:05:55,611 --> 00:05:58,894
+A role can also be limited to certain
+counties.
+
+98
+00:05:58,894 --> 00:06:03,154
+This one sees only Allegany, Garrett and
+Washington counties.
+
+99
+00:06:03,154 --> 00:06:04,131
+Save the role.
+
+100
+00:06:05,918 --> 00:06:08,704
+People's accounts are on the Users screen.
+
+101
+00:06:08,704 --> 00:06:12,154
+Search by name, or filter by role or account
+status.
+
+102
+00:06:12,154 --> 00:06:16,598
+Each account shows its role, and whether
+it's active or locked out.
+
+103
+00:06:17,056 --> 00:06:19,018
+To add someone, choose New user.
+
+104
+00:06:19,018 --> 00:06:21,655
+Enter their full name, a user name, and the
+
+105
+00:06:21,655 --> 00:06:24,904
+e-mail address that will receive their sign-
+in codes.
+
+106
+00:06:29,087 --> 00:06:32,957
+Give them the role we just made, and an
+initial password.
+
+107
+00:06:32,957 --> 00:06:34,247
+Then save the user.
+
+108
+00:06:38,132 --> 00:06:42,146
+From the list you can open an account to
+change its role or turn it
+
+109
+00:06:42,146 --> 00:06:46,340
+off, reset its password, or end its sessions
+so it must sign in again.
+
+110
+00:06:46,804 --> 00:06:48,412
+Finally, the audit log.
+
+111
+00:06:48,412 --> 00:06:52,047
+Every sign-in, every record change, and
+every reveal
+
+112
+00:06:52,047 --> 00:06:54,844
+of a Social Security number is recorded.
+
+113
+00:06:55,309 --> 00:06:58,317
+Filter by user to see what one person did.
+
+114
+00:06:58,317 --> 00:07:01,684
+Here is this whole session: the password
+reset,
+
+115
+00:07:01,684 --> 00:07:04,549
+the sign-in, and each record we created.
+
+116
+00:07:05,627 --> 00:07:10,735
+Unusual activity looks for patterns worth a
+closer look, such as repeated failed
+
+117
+00:07:10,735 --> 00:07:15,203
+sign-ins, or many records read in one day,
+over the period you choose.
+
+118
+00:07:15,753 --> 00:07:16,832
+That's the tour.
+
+119
+00:07:16,832 --> 00:07:20,607
+You reset a password, entered a license, a
+permit, a fee
+
+120
+00:07:20,607 --> 00:07:24,989
+and a notice of violation, paused and
+restarted the permit clock,
+
+121
+00:07:24,989 --> 00:07:29,573
+reviewed permit history, and managed roles,
+users and the audit log.
+
+122
+00:07:29,573 --> 00:07:30,921
+Thanks for watching.
+

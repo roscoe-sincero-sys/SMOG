@@ -1,0 +1,49 @@
+@model ReceiptForm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Financials & Bonds";
+    var visibleCounties = (IReadOnlyList<County>)ViewData["Counties"]!;
+    var counties = JsonSerializer.Serialize(User.VisibleCounties(visibleCounties).Select(c => new { value = c.CountyId.ToString(), label = c.CountyName }));
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Financials &amp; Bond Management</h1>
+            <p class="smog-page__subtitle">Bond coverage and fiscal receipts</p>
+        </div>
+        @if (User.HasPermission(Permissions.FinancialsInsert))
+        {
+            <a class="usa-button usa-button--outline" href="/Financials/Bond">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#add"></use></svg>Add a bond
+            </a>
+        }
+    </div>
+
+    <nav class="smog-section-links" aria-label="Financials sections">
+        <a href="#bonds-heading">Bond register</a>
+        <a href="#ledger-heading">Receipt ledger</a>
+        @if (User.HasPermission(Permissions.FinancialsInsert)) { <a href="#record-receipt">Record a receipt</a> }
+    </nav>
+    <section aria-labelledby="bonds-heading">
+        <h2 id="bonds-heading">Bond coverage register</h2>
+        <smog-bond-grid data-api="/api/bonds" data-detail-url="/Permits/Details/" data-counties="@counties" data-edit-url="@(User.HasPermission(Permissions.FinancialsUpdate) ? "/Financials/Bond/" : "")">
+            <p class="smog-grid-loading">Loading the bond register…</p>
+        </smog-bond-grid>
+    </section>
+
+    <section aria-labelledby="ledger-heading" class="margin-top-5">
+        <h2 id="ledger-heading">Fiscal receipt ledger</h2>
+        @if (TempData["ReceiptLinkMessage"] is string message)
+        {
+            <partial name="_Alert" model='new AlertModel("success", "Receipt links", message)' />
+        }
+        <partial name="_Ledger" model="Model" />
+    </section>
+</div>
+@section Scripts {
+    <script type="module" src="~/app/main.js" asp-append-version="true"></script>
+    @if (User.HasPermission(Permissions.FinancialsInsert))
+    {
+        <script src="~/js/receipt-record-picker.js" asp-append-version="true"></script>
+    }
+}

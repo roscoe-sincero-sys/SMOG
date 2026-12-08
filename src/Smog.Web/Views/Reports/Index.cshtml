@@ -1,0 +1,141 @@
+@model IReadOnlyList<MapSite>
+@using System.Text.Json
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Reports & GIS Site Map";
+    var production = (IReadOnlyList<ProductionSummary>)ViewData["Production"]!;
+    var expiring = (IReadOnlyList<ExpiringPermit>)ViewData["Expiring"]!;
+    var lookups = (Lookups)ViewData["Lookups"]!;
+    var countyOptions = new[] { new SelectListItem("All available counties", "") }.Concat(User.VisibleCounties(lookups.Counties).Select(c => new SelectListItem(c.CountyName, c.CountyId.ToString())));
+    var typeOptions = new[] { new SelectListItem("All permit types", "") }.Concat(PermitTypes.All.Select(t => new SelectListItem(t.Value, t.Key)));
+    var statusOptions = new[] { new SelectListItem("All statuses", "") }.Concat(lookups.PermitSteps.Select(s => new SelectListItem(s.StatusName, s.StatusCode)));
+    var reportYear = (short?)ViewData["ReportYear"];
+    var years = (IReadOnlyList<short>)ViewData["ReportYears"]!;
+    var yearOptions = new[] { new SelectListItem("All years", "") }.Concat(years.Select(y => new SelectListItem(y.ToString(), y.ToString())));
+    var total = Model.FirstOrDefault()?.TotalMatches ?? 0;
+    var mapJson = JsonSerializer.Serialize(new
+    {
+        tileUrl = Config["Map:TileUrl"],
+        attribution = Config["Map:TileAttribution"],
+        sites = Model.Select(s => new { s.PermitId, number = s.PermitNumber ?? "Number pending", name = s.CommonName, type = PermitTypes.Name(s.PermitTypeCode),
+                                        county = s.CountyName, status = s.StatusName, lat = s.Latitude, lng = s.Longitude }),
+    }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+}
+@section Head {
+    <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" asp-append-version="true" />
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>GIS Site Inspector &amp; Analytics</h1>
+            <p class="smog-page__subtitle">Geospatial view of Maryland surface mines and oil &amp; gas sites</p>
+        </div>
+    </div>
+
+    <nav class="smog-section-links" aria-label="Reports sections">
+        <a href="#production-heading">Annual production</a>
+        <a href="#expiring-heading">Expiring permits</a>
+    </nav>
+    <section class="smog-card" aria-labelledby="map-heading">
+        <h2 id="map-heading" class="smog-card__heading">Site map</h2>
+        <form class="smog-filters smog-filters--list" method="get" action="/Reports#map-heading" role="search" aria-label="Find mapped sites">
+            @if (reportYear is not null) { <input type="hidden" name="year" value="@reportYear" /> }
+            <div class="smog-filter-fields">
+                <partial name="_Field" model='new FieldModel(ViewData, "q", "Search mapped sites", ViewData["Query"], "search", Hint: "Site name, permit number or NPDES number", Prefix: "gis-")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "countyId", "County", ViewData["CountyId"], "select", Options: countyOptions, Prefix: "gis-")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "type", "Permit type", ViewData["Type"], "select", Options: typeOptions, Prefix: "gis-")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "status", "Permit status", ViewData["Status"], "select", Options: statusOptions, Prefix: "gis-")' />
+            </div>
+            <div class="smog-filter-actions">
+                <button class="usa-button smog-button--primary" type="submit">Apply filters</button>
+                <a class="usa-button usa-button--outline" asp-action="Index" asp-route-year="@reportYear" asp-fragment="map-heading">Clear filters</a>
+            </div>
+        </form>
+        @if (Model.Count == 0)
+        {
+            <p class="smog-filter-results">No mapped sites match.</p>
+        }
+        else
+        {
+        <p id="map-desc" class="usa-hint">
+            @if (total > Model.Count) { <text>Showing the first @Model.Count of @total matching sites.</text> }
+            else { <text>@Model.Count @(Model.Count == 1 ? "site" : "sites") shown.</text> }
+            <a href="#site-list">Go to the site list</a>
+        </p>
+        @* The site data travels in an attribute, which Razor HTML-encodes: no Html.Raw, so no markup can escape from it. *@
+        <div id="site-map" class="smog-map" role="region" aria-label="Map of permitted sites" aria-describedby="map-desc" data-map="@mapJson"></div>
+
+        <div id="site-list" class="usa-table-container--scrollable margin-top-3" tabindex="0">
+            <table class="usa-table usa-table--borderless smog-table">
+                <caption>Permitted sites with coordinates</caption>
+                <thead><tr><th scope="col">Site</th><th scope="col">Permit</th><th scope="col">Type</th><th scope="col">County</th><th scope="col">Status</th><th scope="col">Latitude, longitude</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr><th scope="row"><a href="/Permits/Details/@s.PermitId">@s.CommonName</a></th><td class="smog-mono">@(s.PermitNumber ?? "Pending")</td>
+                            <td>@PermitTypes.Name(s.PermitTypeCode)</td><td>@s.CountyName</td><td>@s.StatusName</td><td class="smog-mono">@s.Latitude, @s.Longitude</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+    <div class="smog-grid-2 margin-top-4">
+        <section class="smog-card" aria-labelledby="production-heading">
+            <h2 id="production-heading" class="smog-card__heading">Annual production summary</h2>
+            @if (years.Count > 0)
+            {
+                <form class="smog-filters" method="get" action="/Reports#production-heading" aria-label="Filter annual production">
+                    <input type="hidden" name="q" value="@ViewData["Query"]" />
+                    <input type="hidden" name="countyId" value="@ViewData["CountyId"]" />
+                    <input type="hidden" name="type" value="@ViewData["Type"]" />
+                    <input type="hidden" name="status" value="@ViewData["Status"]" />
+                    <partial name="_Field" model='new FieldModel(ViewData, "year", "Report year", reportYear, "select", Options: yearOptions, Prefix: "production-")' />
+                    <button class="usa-button usa-button--outline" type="submit">Apply year</button>
+                </form>
+            }
+            @if (production.Count == 0) { <p>@(years.Count == 0 ? "No annual reports yet." : "No annual reports for this year.")</p> }
+            else
+            {
+                <div class="usa-table-container--scrollable" tabindex="0">
+                    <table class="usa-table usa-table--borderless smog-table">
+                        <caption class="usa-sr-only">Annual production by year and permit type</caption>
+                        <thead><tr><th scope="col">Year</th><th scope="col">Type</th><th scope="col" class="text-right">Reports</th><th scope="col" class="text-right">Tons mined</th>
+                            <th scope="col" class="text-right">Mineral value</th><th scope="col" class="text-right">Acres reclaimed</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in production)
+                            {
+                                <tr><th scope="row">@r.ReportYear</th><td>@PermitTypes.Name(r.PermitTypeCode)</td><td class="text-right">@r.ReportCount</td>
+                                    <td class="text-right">@Fmt.Number(r.TonsMined, 0)</td><td class="text-right">@Fmt.Money(r.MineralValue)</td><td class="text-right">@Fmt.Number(r.AcresReclaimed)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+        <section class="smog-card" aria-labelledby="expiring-heading">
+            <h2 id="expiring-heading" class="smog-card__heading">Issued permits expiring within 180 days</h2>
+            @if (User.HasPermission(Permissions.Permits))
+            {
+                <p><a href="/Permits?status=ISS&amp;expiration=180">Find expiring permits</a></p>
+            }
+            @if (expiring.Count == 0) { <p>None.</p> }
+            else
+            {
+                <ul class="smog-queue">
+                    @foreach (var e in expiring)
+                    {
+                        <li><a class="smog-queue__item" href="/Permits/Details/@e.PermitId">
+                            <span><strong>@e.CommonName</strong><span class="smog-queue__meta">@(e.PermitNumber ?? "Pending") · @e.CountyName</span></span>
+                            <span class="usa-tag smog-status smog-status--warn">Expires @Fmt.Date(e.ExpirationDate)</span></a></li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/lib/leaflet/leaflet.js" asp-append-version="true"></script>
+    <script src="~/js/site-map.js" asp-append-version="true"></script>
+}

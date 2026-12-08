@@ -1,0 +1,36 @@
+@model VerifyViewModel
+@{
+    ViewData["Title"] = "Enter sign-in code";
+    Layout = "_LoginLayout";
+    var codeError = ViewData.ModelState[nameof(Model.Code)]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<h1 class="smog-login__title">Enter your sign-in code</h1>
+<p>Step 2 of 2: we sent a @Model.CodeLength-character code to <strong>@Model.MaskedEmail</strong>.
+   It contains letters and numbers and expires in @Model.LifetimeMinutes minutes.</p>
+
+@if (TempData["VerifyMessage"] is string message)
+{
+    <div class="usa-alert usa-alert--success usa-alert--slim" role="status"><div class="usa-alert__body"><p class="usa-alert__text">@message</p></div></div>
+}
+
+<form method="post" asp-action="Verify" class="usa-form usa-form--large" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="usa-form-group @(codeError is null ? "" : "usa-form-group--error")">
+        <label class="usa-label" for="Code">Sign-in code</label>
+        <span class="usa-hint" id="code-hint">For example: K7Q2MZ. Letters are not case sensitive; you can paste the code.</span>
+        @if (codeError is not null)
+        {
+            <span class="usa-error-message" id="code-error" role="alert">@codeError</span>
+        }
+        <input class="usa-input smog-otp-input" id="Code" name="Code" type="text" inputmode="text" autocomplete="one-time-code"
+               autocapitalize="characters" spellcheck="false" maxlength="12" required
+               aria-describedby="code-hint@(codeError is null ? "" : " code-error")" aria-invalid="@(codeError is null ? null : "true")" />
+    </div>
+    <button type="submit" class="usa-button smog-button--primary usa-button--big width-full">Verify and sign in</button>
+</form>
+
+<form method="post" asp-action="Resend" class="margin-top-2">
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <p>Didn't get it? <button type="submit" class="usa-button usa-button--unstyled">Send a new code</button>
+       or <a href="/Account/Login">start again</a>.</p>
+</form>

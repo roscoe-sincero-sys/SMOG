@@ -1,0 +1,43 @@
+@model LoginViewModel
+@inject Smog.Web.Infrastructure.Data.DatabaseNotificationService DatabaseNotifications
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_LoginLayout";
+    var userNameInvalid = ViewData.ModelState[nameof(Model.UserName)]?.Errors.Count > 0;
+    var passwordInvalid = ViewData.ModelState[nameof(Model.Password)]?.Errors.Count > 0;
+}
+<h1 class="smog-login__title">Sign in</h1>
+<p>Step 1 of 2: enter your user name and password. We will then e-mail you a one-time sign-in code.</p>
+
+@if (await DatabaseNotifications.HasChangedAsync(Context.RequestAborted))
+{
+    <partial name="_Alert" model='new AlertModel("warning", "System alert", "Application and database maybe out of sync. You can continue to sign in.")' />
+}
+
+@if (TempData["SignInMessage"] is string message)
+{
+    <div class="usa-alert usa-alert--info usa-alert--slim" role="status"><div class="usa-alert__body"><p class="usa-alert__text">@message</p></div></div>
+}
+
+<form method="post" asp-action="Login" class="usa-form usa-form--large" novalidate>
+    <div asp-validation-summary="All" class="usa-alert usa-alert--error usa-alert--slim smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <fieldset class="usa-fieldset">
+        <legend class="usa-sr-only">Account credentials</legend>
+        <div class="usa-form-group @(userNameInvalid ? "usa-form-group--error" : "")">
+            <label class="usa-label" asp-for="UserName"></label>
+            <span class="usa-error-message" id="username-error" asp-validation-for="UserName"></span>
+            <input class="usa-input" asp-for="UserName" autocomplete="username" autocapitalize="off" spellcheck="false" required
+                   aria-describedby="@(userNameInvalid ? "username-error" : null)" aria-invalid="@(userNameInvalid ? "true" : null)" />
+        </div>
+        <div class="usa-form-group @(passwordInvalid ? "usa-form-group--error" : "")">
+            <label class="usa-label" asp-for="Password"></label>
+            <span class="usa-error-message" id="password-error" asp-validation-for="Password"></span>
+            <input class="usa-input" asp-for="Password" autocomplete="current-password" required
+                   aria-describedby="@(passwordInvalid ? "password-error" : null)" aria-invalid="@(passwordInvalid ? "true" : null)" />
+            <button type="button" class="usa-show-password" aria-controls="Password" data-show-text="Show password" data-hide-text="Hide password">Show password</button>
+        </div>
+        <button type="submit" class="usa-button smog-button--primary usa-button--big width-full">Continue</button>
+    </fieldset>
+</form>
+<p class="smog-login__help"><a asp-action="ForgotPassword">Forgot your password?</a></p>

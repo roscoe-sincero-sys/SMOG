@@ -1,0 +1,30 @@
+@model ViolationListItemModel
+@{ var notice = Model.Notice; }
+<article id="violation-@notice.ViolationId" class="smog-violation @(notice.IsOpen ? "is-open" : "is-resolved")" aria-labelledby="violation-@notice.ViolationId-title">
+    <header class="smog-violation__header">
+        <div>
+            <p class="smog-violation__number">@notice.ViolationNumber</p>
+            <h3 class="smog-violation__title" id="violation-@notice.ViolationId-title">
+                @if (User.HasPermission(Permissions.Permits))
+                {
+                    <a href="/Permits/Details/@notice.PermitId?tab=bonds#permit-notice-@notice.ViolationId">@notice.CommonName<span class="usa-sr-only"> for notice @notice.ViolationNumber</span></a>
+                }
+                else { @notice.CommonName }
+            </h3>
+        </div>
+        <span class="smog-violation__penalty">@Fmt.Money(notice.PenaltyAmount)<span class="usa-sr-only"> penalty</span></span>
+    </header>
+    <p class="smog-violation__reason">@notice.Reason</p>
+    <p class="smog-violation__meta">
+        @if (notice.CountyName is not null) { <span>@notice.CountyName</span> }
+        <span>Entered @Fmt.UtcAsLocal(notice.CreatedDateUtc)</span>
+        <span>Issued @Fmt.Date(notice.IssuedDate)</span>
+        <span>Due @Fmt.Date(notice.DueDate)</span>
+        <partial name="_StatusTag" model='(notice.ViolationStatusCode, notice.IsOpen ? "Open" : "Resolved")' />
+    </p>
+    @if (!notice.IsOpen && notice.ResolvedDate is { } resolved)
+    {
+        <p class="smog-violation__closed">Violation closed @Fmt.Date(resolved)</p>
+    }
+    <partial name="_ViolationActions" model="Model" />
+</article>

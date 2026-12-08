@@ -1,0 +1,27 @@
+@model RecentRecordCardsModel
+@if (Model.Records.Count > 0)
+{
+    var module = Model.Module.ToLowerInvariant();
+    var isPersonal = Model.Records[0].IsPersonal;
+    var heading = isPersonal ? $"Recent {module} you worked on" : $"Recently changed {module}";
+    <section aria-labelledby="recent-@module" class="margin-bottom-4">
+        <div class="smog-recent-section-heading">
+            <h2 id="recent-@module">@heading</h2>
+            <a href="#all-@module">Go to all @module</a>
+        </div>
+        <ul class="smog-recent-cards" role="list">
+            @foreach (var record in Model.Records)
+            {
+                <li class="smog-card smog-recent-card">
+                    <p class="smog-recent-card__number">@(record.RecordNumber ?? (record.ControlNumber is int number ? $"Control number {number}" : "Number pending"))</p>
+                    <h3><a asp-controller="@Model.Module" asp-action="Details" asp-route-id="@record.RecordId">@record.RecordName</a></h3>
+                    <div class="smog-recent-card__meta">
+                        <partial name="_StatusTag" model="(record.StatusCode, record.StatusName)" />
+                        @if (record.CountyName is not null) { <span>@record.CountyName</span> }
+                    </div>
+                    <p class="smog-recent-card__changed">@(isPersonal ? "Your last change" : "Last changed") @Fmt.UtcAsLocal(record.ChangedUtc)</p>
+                </li>
+            }
+        </ul>
+    </section>
+}

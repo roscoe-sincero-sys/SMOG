@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "Audit Log";
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>User activity audit log</h1>
+            <p class="smog-page__subtitle">Sign-ins, page and API requests, searches, changes and sensitive-data reveals</p>
+        </div>
+    </div>
+
+    <nav class="smog-section-links" aria-label="Audit log sections">
+        <a href="#activity-heading">All activity</a>
+        <a href="#unusual-heading">Unusual activity</a>
+    </nav>
+    <section aria-labelledby="activity-heading">
+        <h2 id="activity-heading">All activity</h2>
+        <smog-activity-grid data-api="/api/activity">
+            <p class="smog-grid-loading">Loading the audit log…</p>
+        </smog-activity-grid>
+    </section>
+
+    <section class="smog-card margin-top-4" aria-labelledby="unusual-heading">
+        <h2 id="unusual-heading" class="smog-card__heading">
+            <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#warning"></use></svg>Unusual activity
+        </h2>
+        <form class="smog-filters" hx-get="/Audit/Unusual" hx-target="#unusual-results" method="get" action="/Audit/Unusual">
+            <div class="usa-form-group">
+                <label class="usa-label" for="unusual-days">Look back</label>
+                <select class="usa-select" id="unusual-days" name="days">
+                    <option value="1">Last 24 hours</option>
+                    <option value="7" selected>Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                </select>
+            </div>
+            <button class="usa-button usa-button--outline" type="submit">Update findings</button>
+        </form>
+        <div id="unusual-results" hx-get="/Audit/Unusual?days=7" hx-trigger="load" aria-live="polite"><p>Loading findings…</p></div>
+    </section>
+
+</div>
+@section Scripts {
+    <script type="module" src="~/app/main.js" asp-append-version="true"></script>
+}

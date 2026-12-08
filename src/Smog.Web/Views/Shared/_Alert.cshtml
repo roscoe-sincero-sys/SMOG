@@ -1,0 +1,6 @@
+@model AlertModel
+<div class="usa-alert usa-alert--@Model.Type usa-alert--slim smog-flash" @(Model.Type == "error" ? "role=alert" : "")>
+    <div class="usa-alert__body">
+        <p class="usa-alert__text"><strong>@Model.Heading.</strong> @Model.Message</p>
+    </div>
+</div>

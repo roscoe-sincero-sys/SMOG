@@ -1,0 +1,31 @@
+@model LicenseEditModel
+@{
+    var isNew = Model.LicenseId is null;
+    ViewData["Title"] = isNew ? "New license application" : "Edit license";
+}
+<div class="smog-page smog-page--narrow">
+    <div class="smog-page__header">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            @if (!isNew) { <p class="smog-page__subtitle">License @ViewData["LicenseNumber"]</p> }
+        </div>
+    </div>
+    @if (isNew)
+    {
+        <p>The SL license number is assigned at the <strong>Assign License #</strong> step. A control number is issued automatically if you leave it blank.</p>
+    }
+    <form method="post" asp-action="Save" class="usa-form usa-form--large" novalidate>
+        <div asp-validation-summary="All" class="usa-alert usa-alert--error smog-summary" role="alert" tabindex="-1" data-autofocus-onload></div>
+        <input type="hidden" name="SubmissionKey" value="@Model.SubmissionKey" />
+        <input type="hidden" name="LicenseId" value="@Model.LicenseId" />
+        <partial name="_Field" model='new FieldModel(ViewData, "CompanyName", "Company or operator name", Model.CompanyName, Required: true)' />
+        <partial name="_Field" model='new FieldModel(ViewData, "ControlNumber", "Control number", Model.ControlNumber, "number", Width: "medium")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "LicenseeSsn", "Licensee Social Security number", null, AutoComplete: "off", NoEcho: true,
+                 Hint: Model.LicenseeSsnLast4 is null ? "Nine digits. Stored encrypted." : $"On file: {Ssn.Masked(Model.LicenseeSsnLast4)}. Leave blank to keep it.")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "FederalTaxId", "Federal employer ID", Model.FederalTaxId, AutoComplete: "off")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "ApplicationDate", "Application date", Model.ApplicationDate, "date")' />
+        <partial name="_Field" model='new FieldModel(ViewData, "ExpirationDate", "Expiration date", Model.ExpirationDate, "date")' />
+        <button type="submit" class="usa-button smog-button--primary">@(isNew ? "Create license application" : "Save license")</button>
+        <a class="usa-button usa-button--outline" href="@(isNew ? "/Licenses" : $"/Licenses/Details/{Model.LicenseId}")">Cancel</a>
+    </form>
+</div>

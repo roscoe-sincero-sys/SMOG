@@ -1,0 +1,64 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var receipts = (IReadOnlyList<FeeReceipt>)ViewData["Receipts"]!;
+    var filters = (ReceiptFilters)ViewData["ReceiptFilters"]!;
+    var typeOptions = new[] { new SelectListItem("All receipt types", "") }.Concat(ReceiptTypes.All.Select(t => new SelectListItem(t.Value, t.Key)));
+    var statuses = new[] { new SelectListItem("All statuses", ""), new SelectListItem("Processed", "PROCESSED"), new SelectListItem("Void", "VOID") };
+    var total = receipts.FirstOrDefault()?.TotalMatches ?? 0;
+}
+<div id="receipt-list">
+    <form id="receipt-filters" class="smog-filters smog-filters--list" method="get" action="/Financials#ledger-heading" role="search" aria-label="Find receipts"
+          hx-get="/Financials" hx-target="#receipt-list" hx-swap="outerHTML">
+        <div class="smog-filter-fields">
+            <partial name="_Field" model='new FieldModel(ViewData, "receiptQuery", "Search receipts", filters.ReceiptQuery, "search", Hint: "Receipt, permit or license number, site or company", Prefix: "ledger-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "receiptType", "Receipt type", filters.ReceiptType, "select", Options: typeOptions, Prefix: "ledger-")' />
+            <partial name="_Field" model='new FieldModel(ViewData, "receiptStatus", "Receipt status", filters.ReceiptStatus, "select", Options: statuses, Prefix: "ledger-")' />
+        </div>
+        <details class="smog-filter-more" open="@(filters.ReceivedFrom is not null || filters.ReceivedThrough is not null)">
+            <summary>More filters</summary>
+            <div class="smog-filter-fields">
+                <partial name="_Field" model='new FieldModel(ViewData, "receivedFrom", "Received on or after", filters.ReceivedFrom, "date", Prefix: "ledger-")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "receivedThrough", "Received through", filters.ReceivedThrough, "date", Prefix: "ledger-")' />
+            </div>
+        </details>
+        <div class="smog-filter-actions">
+            <button id="receipt-apply" class="usa-button smog-button--primary" type="submit">Apply filters</button>
+            <a id="receipt-clear" class="usa-button usa-button--outline" href="/Financials#ledger-heading" hx-get="/Financials" hx-target="#receipt-list" hx-swap="outerHTML">Clear filters</a>
+        </div>
+    </form>
+    @if (receipts.Count == 0)
+    {
+        <p class="smog-filter-results" role="status">No receipts match.</p>
+    }
+    else
+    {
+        <p class="smog-filter-results" role="status">
+            @if (total > receipts.Count) { <text>Showing the latest @receipts.Count of @total receipts</text> }
+            else { <text>@receipts.Count @(receipts.Count == 1 ? "receipt" : "receipts")</text> }
+        </p>
+        <div class="smog-ledger">
+            <ul class="smog-ledger__list" aria-label="Receipts, newest first">
+                @foreach (var r in receipts)
+                {
+                    <li class="smog-ledger__item">
+                        <span>
+                            <strong>@ReceiptTypes.Name(r.ReceiptTypeCode)</strong>
+                            <span class="smog-ledger__meta">@r.ReceiptNumber · @Fmt.Date(r.ReceivedDate) · @(r.ReceiptStatusCode == "VOID" ? "Void" : "Processed")</span>
+                            @if (r.PermitLabel is { } permit) { <span class="smog-ledger__related">Permit @permit</span> }
+                            @if (r.LicenseLabel is { } license) { <span class="smog-ledger__related">License @license</span> }
+                        </span>
+                        <span class="smog-ledger__amount">@Fmt.Money(r.Amount)</span>
+                        @if (User.HasPermission(Permissions.FinancialsUpdate))
+                        {
+                            <a class="smog-ledger__edit" asp-action="EditReceiptLinks" asp-route-id="@r.FeeReceiptId">Edit<span class="usa-sr-only"> receipt @r.ReceiptNumber</span></a>
+                        }
+                        @if (User.HasPermission(Permissions.FinancialsDelete))
+                        {
+                            <partial name="_DeleteRecord" model='new DeleteRecordModel("RECEIPT", r.FeeReceiptId, $"receipt {r.ReceiptNumber}", "/Financials#ledger-heading", "/Financials", Compact: true)' />
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

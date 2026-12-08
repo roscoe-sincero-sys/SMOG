@@ -1,0 +1,22 @@
+@model ViolationListModel
+@{
+    ViewData["Title"] = "Compliance & Enforcement";
+}
+<div class="smog-page">
+    <div class="smog-page__header">
+        <div>
+            <h1>Compliance &amp; Enforcement</h1>
+            <p class="smog-page__subtitle">Notices of violation (NOV) and compliance tracking</p>
+        </div>
+        @if (User.HasPermission(Permissions.ComplianceInsert))
+        {
+            <a class="usa-button smog-button--primary" href="/Compliance/Create">
+                <svg class="usa-icon" aria-hidden="true" focusable="false"><use href="/lib/uswds/img/sprite.svg#add"></use></svg>Issue a notice
+            </a>
+        }
+    </div>
+
+    <div id="compliance-notices">
+        <partial name="_ViolationList" model="Model" />
+    </div>
+</div>

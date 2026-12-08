@@ -1,0 +1,33 @@
+@model ReceiptForm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var types = ReceiptTypes.All.Select(t => new SelectListItem(t.Value, t.Key));
+}
+<div id="ledger" class="smog-grid-2 smog-grid-2--wide-left">
+    <partial name="_ReceiptList" />
+
+    @if (User.HasPermission(Permissions.FinancialsInsert))
+    {
+        <div class="smog-card" id="record-receipt">
+            <h3 class="smog-card__heading">Record a receipt</h3>
+            @if (ViewData["Flash"] is string flash)
+            {
+                <partial name="_Alert" model='new AlertModel("success", "Posted", flash)' />
+            }
+            <form method="post" action="/Financials/RecordReceipt" asp-antiforgery="true" hx-post="/Financials/RecordReceipt" hx-target="#ledger" hx-swap="outerHTML" hx-include="#receipt-filters"
+                  class="usa-form" novalidate>
+                <div asp-validation-summary="All" class="usa-alert usa-alert--error usa-alert--slim smog-summary" role="alert" tabindex="-1"
+                     data-autofocus="@(ViewData.ModelState.IsValid ? null : "")" data-autofocus-onload></div>
+                <input type="hidden" name="SubmissionKey" value="@Model.SubmissionKey" />
+                <partial name="_Field" model='new FieldModel(ViewData, "ReceiptTypeCode", "Receipt type", Model.ReceiptTypeCode, "select", Required: true, Options: types)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "Amount", "Amount ($)", Model.Amount, "number", Required: true, Step: "0.01")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "ReceivedDate", "Date received", Model.ReceivedDate, "date")' />
+                <partial name="_Field" model='new FieldModel(ViewData, "ReceiptNumber", "Receipt number", Model.ReceiptNumber, Hint: "Leave blank to assign the next number.")' />
+                <partial name="_ReceiptRecordPicker" model='new ReceiptRecordPickerModel("permit", Model.PermitId, Model.PermitLabel)' />
+                <partial name="_ReceiptRecordPicker" model='new ReceiptRecordPickerModel("license", Model.LicenseId, Model.LicenseLabel)' />
+                <partial name="_Field" model='new FieldModel(ViewData, "Notes", "Notes", Model.Notes, "textarea")' />
+                <button type="submit" class="usa-button smog-button--primary" hx-disabled-elt="this">Post receipt to ledger</button>
+            </form>
+        </div>
+    }
+</div>

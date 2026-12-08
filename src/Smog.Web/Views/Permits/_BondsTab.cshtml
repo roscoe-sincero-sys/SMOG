@@ -1,0 +1,67 @@
+@model PermitDetailViewModel
+@{
+    var id = Model.Permit.PermitId;
+    var canEditBonds = User.HasPermission(Permissions.FinancialsUpdate);
+    var canDeleteBonds = User.HasPermission(Permissions.FinancialsDelete);
+}
+<h3 id="permit-bonds-heading">Bonds</h3>
+@if (Model.Bonds.Count == 0)
+{
+    <p>No bonds are on file.</p>
+}
+else
+{
+    <div class="usa-table-container--scrollable" tabindex="0">
+        <table class="usa-table usa-table--borderless smog-table">
+            <caption class="usa-sr-only">Bonds on this permit</caption>
+            <thead><tr><th scope="col">Bond number</th><th scope="col">Issuer</th><th scope="col" class="text-right">Amount</th><th scope="col">Type</th>
+                <th scope="col">Action</th><th scope="col">Status</th><th scope="col">Decision</th><th scope="col">Replacement due</th>
+                @if (canDeleteBonds) { <th scope="col"><span class="usa-sr-only">Actions</span></th> }</tr></thead>
+            <tbody>
+                @foreach (var b in Model.Bonds)
+                {
+                    <tr>
+                        <th scope="row" class="smog-mono">@if (canEditBonds) { <a href="/Financials/Bond/@b.BondId">@b.BondNumber</a> } else { @b.BondNumber }</th>
+                        <td>@b.IssuedBy</td><td class="text-right">@Fmt.Money(b.BondAmount)</td>
+                        <td>@BondCodes.Types.GetValueOrDefault(b.BondTypeCode, b.BondTypeCode)</td><td>@b.ActionTypeCode.ToLowerInvariant()</td>
+                        <td><partial name="_StatusTag" model="(b.BondStatusCode, b.BondStatusCode.ToLowerInvariant())" /></td>
+                        <td>@b.DecisionCode.ToLowerInvariant()</td><td>@Fmt.Date(b.ReplacementDueDate)</td>
+                        @if (canDeleteBonds)
+                        {
+                            <td><partial name="_DeleteRecord" model='new DeleteRecordModel("BOND", b.BondId, $"bond {b.BondNumber}", $"/Permits/Details/{id}?tab=bonds", $"/Permits/Details/{id}?tab=bonds", Compact: true)' /></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (User.HasPermission(Permissions.FinancialsInsert))
+{
+    <p><a class="usa-button usa-button--outline" href="/Financials/Bond?permitId=@id">Add a bond</a></p>
+}
+
+<h3 id="permit-violations-heading">Notices of violation</h3>
+@if (Model.Violations.Count == 0)
+{
+    <p>No violations on record.</p>
+}
+else
+{
+    <ul class="smog-violation-list">
+        @foreach (var v in Model.Violations)
+        {
+            <li id="permit-notice-@v.ViolationId" tabindex="-1"><strong class="smog-mono">@v.ViolationNumber</strong> — @v.Reason
+                <span class="smog-queue__meta">Issued @Fmt.Date(v.IssuedDate) · due @Fmt.Date(v.DueDate) · @Fmt.Money(v.PenaltyAmount) ·
+                    @(v.IsOpen ? "open" : $"resolved {Fmt.Date(v.ResolvedDate)}")</span>
+                @if (User.HasPermission(Permissions.ComplianceDelete))
+                {
+                    <partial name="_DeleteRecord" model='new DeleteRecordModel("VIOLATION", v.ViolationId, $"violation {v.ViolationNumber}", $"/Permits/Details/{id}?tab=bonds", $"/Permits/Details/{id}?tab=bonds", Compact: true)' />
+                }</li>
+        }
+    </ul>
+}
+@if (User.HasPermission(Permissions.ComplianceInsert))
+{
+    <p><a class="usa-button usa-button--outline" href="/Compliance/Create?permitId=@id">Issue a notice of violation</a></p>
+}

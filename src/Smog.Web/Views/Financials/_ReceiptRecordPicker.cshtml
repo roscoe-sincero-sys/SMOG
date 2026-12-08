@@ -1,0 +1,35 @@
+@model ReceiptRecordPickerModel
+@{
+    var name = Model.Kind == "permit" ? nameof(ReceiptLinksForm.PermitId) : nameof(ReceiptLinksForm.LicenseId);
+    var prefix = $"receipt-{Model.Kind}";
+    var hint = Model.Kind == "permit" ? "Permit number, site name or NPDES number" : "License number, company or control number";
+    var endpoint = Model.Endpoint ?? Url.Action("ReceiptRecords", "GridApi", new { kind = Model.Kind });
+}
+<smog-receipt-picker class="smog-record-picker" data-kind="@Model.Kind" data-endpoint="@endpoint">
+    <fieldset class="usa-fieldset">
+        <legend class="usa-label">
+            @if (Model.Legend is { } legend) { @legend }
+            else { <text>Related @Model.Kind <span class="usa-hint">(optional)</span></text> }
+        </legend>
+        <input type="hidden" name="@name" value="@Model.SelectedId" data-selected-id />
+        <p class="smog-record-picker__selection" role="status" data-selection>@(Model.SelectedLabel ?? $"No {Model.Kind} selected.")</p>
+        <div class="smog-record-picker__actions">
+            <button type="button" class="usa-button usa-button--outline" aria-haspopup="dialog" data-open-picker>@(Model.SelectedId is null ? "Find" : "Change") @Model.Kind</button>
+            <button type="button" class="usa-button usa-button--unstyled" data-remove-picker hidden="@(Model.SelectedId is null)">Remove @Model.Kind</button>
+        </div>
+    </fieldset>
+
+    <dialog class="smog-record-dialog" aria-labelledby="@(prefix)-title">
+        <h2 id="@(prefix)-title">Find a @Model.Kind</h2>
+        <label class="usa-label" for="@(prefix)-search">Search @(Model.Kind)s</label>
+        <p class="usa-hint" id="@(prefix)-hint">@hint. Enter at least two characters.</p>
+        <input class="usa-input" id="@(prefix)-search" type="search" autocomplete="off" maxlength="100" aria-describedby="@(prefix)-hint" data-search />
+        <p class="smog-record-dialog__status" role="status" data-search-status></p>
+        <ul class="smog-record-dialog__results" aria-label="Matching @(Model.Kind)s" data-results hidden></ul>
+        <div class="smog-record-picker__actions" data-pagination hidden>
+            <button type="button" class="usa-button usa-button--outline" data-previous>Previous matches</button>
+            <button type="button" class="usa-button usa-button--outline" data-next>Next matches</button>
+        </div>
+        <button type="button" class="usa-button usa-button--unstyled smog-record-dialog__cancel" data-cancel>Cancel</button>
+    </dialog>
+</smog-receipt-picker>
