@@ -7,10 +7,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Added
-
-- Apache License 2.0 (`LICENSE`).
-
 ## [0.10.0] - 2026-12-08
 
 The first versioned release.
@@ -45,6 +41,7 @@ The first versioned release.
 - **Demo database** generator (`src/demo`) with staff accounts and realistic records.
 - **Tests:** xUnit tests for security, RBAC, audit logging, session timing, trusted ingress, and workflow timing.
 - **Tutorial video** with captions and chapters (`tutorial/`).
+- **License:** Apache License 2.0 (`LICENSE`).
 - **Documentation:** security review, deployment secrets guides, and security checklists (`docs/`).
 
 [Unreleased]: https://github.com/roscoe-sincero-sys/SMOG/compare/v0.10.0...HEAD
